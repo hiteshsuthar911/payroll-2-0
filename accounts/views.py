@@ -275,21 +275,30 @@ def admin_dashboard(request):
 @supervisor_required
 def supervisor_dashboard(request):
     today = timezone.localdate()
+    has_assigned = request.user.assigned_labours.exists()
     labours = Labour.objects.filter(is_active=True)
-    if request.user.assigned_labours.exists():
+    if has_assigned:
         labours = labours.filter(assigned_supervisor=request.user)
 
     total_labour = labours.count()
-    today_att = Attendance.objects.filter(date=today, labour__in=labours)
-    present_count = today_att.filter(status=Attendance.STATUS_PRESENT).count()
-    half_count = today_att.filter(status=Attendance.STATUS_HALF).count()
-    absent_count = today_att.filter(status=Attendance.STATUS_ABSENT).count()
-    unmarked_count = max(0, total_labour - today_att.count())
+    status_counts = {
+        row['status']: row['c']
+        for row in (
+            Attendance.objects.filter(date=today, labour__in=labours)
+            .values('status')
+            .annotate(c=Count('id'))
+        )
+    }
+    present_count = status_counts.get(Attendance.STATUS_PRESENT, 0)
+    half_count = status_counts.get(Attendance.STATUS_HALF, 0)
+    absent_count = status_counts.get(Attendance.STATUS_ABSENT, 0)
+    marked_total = sum(status_counts.values())
+    unmarked_count = max(0, total_labour - marked_total)
 
     _, totals = get_monthly_wage_summary(
         today.month,
         today.year,
-        supervisor=request.user if request.user.assigned_labours.exists() else None,
+        supervisor=request.user if has_assigned else None,
     )
 
     return render(request, 'accounts/supervisor_dashboard.html', {

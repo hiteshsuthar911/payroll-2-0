@@ -215,12 +215,16 @@ def mark_all_present(request):
             selected_date = timezone.localdate()
 
         labours = _supervisor_labours(request.user)
-        for labour in labours:
-            Attendance.objects.get_or_create(
-                labour=labour,
-                date=selected_date,
-                defaults={'status': Attendance.STATUS_PRESENT, 'marked_by': request.user},
-            )
+        existing_ids = set(
+            Attendance.objects.filter(date=selected_date, labour__in=labours)
+            .values_list('labour_id', flat=True)
+        )
+        to_add = [
+            Attendance(labour=l, date=selected_date, status=Attendance.STATUS_PRESENT, marked_by=request.user)
+            for l in labours if l.id not in existing_ids
+        ]
+        if to_add:
+            Attendance.objects.bulk_create(to_add)
         messages.success(request, f'Marked unmarked labours as Present for {selected_date}.')
         return redirect(f"/supervisor/attendance/?date={selected_date.isoformat()}")
     return redirect('daily_attendance')
@@ -252,10 +256,10 @@ def attendance_sheet(request):
         for d in range(1, days_in_month + 1)
     ]
 
-    labours = _supervisor_labours(request.user)
+    labours = list(_supervisor_labours(request.user))
     attendances = Attendance.objects.filter(
         date__month=month, date__year=year, labour__in=labours
-    )
+    ).select_related('labour')
     att_map = {(a.labour_id, a.date.day): a for a in attendances}
 
     sheet_rows = []
