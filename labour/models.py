@@ -40,7 +40,7 @@ class Labour(models.Model):
         decimal_places=2,
         verbose_name='12 Hr Wage (₹)',
     )
-    phone = models.CharField(max_length=15, verbose_name='Mobile No (+91)')
+    phone = models.CharField(max_length=15, blank=True, verbose_name='Mobile No (+91, Optional)')
     address = models.TextField(blank=True, verbose_name='House / Street / Landmark')
     city = models.CharField(max_length=80, blank=True, verbose_name='City / Village / Town')
     taluka = models.CharField(max_length=80, blank=True, verbose_name='Taluka / Tehsil')

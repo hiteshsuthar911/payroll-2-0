@@ -9,10 +9,19 @@ from .models import User, generate_temp_password
 
 class _SupervisorCleanMixin:
     def clean_first_name(self):
-        return ' '.join(self.cleaned_data['first_name'].split()).title()
+        return ' '.join(self.cleaned_data['first_name'].split()).upper()
 
     def clean_last_name(self):
-        return ' '.join(self.cleaned_data.get('last_name', '').split()).title()
+        return ' '.join(self.cleaned_data.get('last_name', '').split()).upper()
+
+    def clean_employee_code(self):
+        return ' '.join(self.cleaned_data.get('employee_code', '').split()).upper()
+
+    def clean_site_name(self):
+        return ' '.join(self.cleaned_data.get('site_name', '').split()).upper()
+
+    def clean_address(self):
+        return ' '.join(self.cleaned_data.get('address', '').split()).upper()
 
     def clean_phone(self):
         raw = re.sub(r'[\s\-()]', '', self.cleaned_data.get('phone', ''))
@@ -39,16 +48,16 @@ class _SupervisorCleanMixin:
         return f'{raw[0:4]} {raw[4:8]} {raw[8:12]}'
 
     def clean_city(self):
-        return ' '.join(self.cleaned_data.get('city', '').split()).title()
+        return ' '.join(self.cleaned_data.get('city', '').split()).upper()
 
     def clean_taluka(self):
-        return ' '.join(self.cleaned_data.get('taluka', '').split()).title()
+        return ' '.join(self.cleaned_data.get('taluka', '').split()).upper()
 
     def clean_district(self):
-        return ' '.join(self.cleaned_data.get('district', '').split()).title()
+        return ' '.join(self.cleaned_data.get('district', '').split()).upper()
 
     def clean_state(self):
-        return ' '.join(self.cleaned_data.get('state', '').split()).title()
+        return ' '.join(self.cleaned_data.get('state', '').split()).upper()
 
     def clean_pincode(self):
         pin = re.sub(r'\D', '', self.cleaned_data.get('pincode', ''))

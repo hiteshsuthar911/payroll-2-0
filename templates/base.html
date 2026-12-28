@@ -715,6 +715,38 @@
         applyTheme(next);
       });
     }
+
+    // Auto-uppercase all text inputs & textareas (except username, search, password) + auto-format mobile (+91)
+    document.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      const name = (el.getAttribute('name') || '').toLowerCase();
+      if (el.tagName === 'INPUT' && type !== 'text') return;
+      if (['username', 'q', 'csrfmiddlewaretoken'].includes(name) || el.id === 'quickNavFilter') return;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const upper = el.value.toUpperCase();
+      if (el.value !== upper) {
+        el.value = upper;
+        if (typeof start === 'number' && typeof end === 'number') {
+          el.setSelectionRange(start, end);
+        }
+      }
+    });
+
+    document.addEventListener('blur', (e) => {
+      const el = e.target;
+      if (!el || el.tagName !== 'INPUT') return;
+      const name = (el.getAttribute('name') || '').toLowerCase();
+      const mode = (el.getAttribute('inputmode') || '').toLowerCase();
+      if (name.includes('phone') || mode === 'tel') {
+        const digits = el.value.replace(/\D/g, '');
+        if (!digits) return;
+        if (digits.length === 10) el.value = '+91 ' + digits;
+        else if (digits.length === 12 && digits.startsWith('91')) el.value = '+91 ' + digits.slice(2);
+      }
+    }, true);
   </script>
 </body>
 </html>
