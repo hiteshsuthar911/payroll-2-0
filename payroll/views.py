@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from accounts.decorators import admin_required, supervisor_required
+from accounts.decorators import module_required, supervisor_required
 from finance.models import Challan, Expense
 from labour.models import Labour
 
@@ -38,7 +38,7 @@ def _parse_month_year(request):
     return month, year, calendar.month_name[month]
 
 
-@admin_required
+@module_required('can_manage_payroll')
 def bank_upi_transfers(request):
     month, year, month_name = _parse_month_year(request)
 
@@ -87,7 +87,7 @@ def bank_upi_transfers(request):
     })
 
 
-@admin_required
+@module_required('can_manage_payroll')
 def transfer_history(request):
     method = request.GET.get('method', '')
     month_str = request.GET.get('month', '').strip()
@@ -129,7 +129,7 @@ def transfer_history(request):
     })
 
 
-@admin_required
+@module_required('can_manage_payroll')
 def transfer_edit(request, pk):
     transfer = get_object_or_404(WageTransfer, pk=pk)
     if request.method == 'POST':
@@ -146,7 +146,7 @@ def transfer_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_payroll')
 def transfer_delete(request, pk):
     transfer = get_object_or_404(WageTransfer, pk=pk)
     if request.method == 'POST':
@@ -155,7 +155,7 @@ def transfer_delete(request, pk):
     return redirect('transfer_history')
 
 
-@admin_required
+@module_required('can_manage_payroll')
 def transfer_receipt(request, pk):
     transfer = get_object_or_404(WageTransfer.objects.select_related('labour', 'transferred_by'), pk=pk)
     return render(request, 'payroll/transfer_receipt.html', {'transfer': transfer})

@@ -6,13 +6,13 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from accounts.decorators import admin_required
+from accounts.decorators import module_required
 from labour.models import Labour
 from .forms import AdvanceForm, ChallanForm, ExpenseForm
 from .models import Advance, Challan, Expense
 
 
-@admin_required
+@module_required('can_manage_finance')
 def expense_list(request):
     today = timezone.localdate()
     if request.method == 'POST':
@@ -51,7 +51,7 @@ def expense_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def expense_edit(request, pk):
     expense = get_object_or_404(Expense, pk=pk)
     if request.method == 'POST':
@@ -68,7 +68,7 @@ def expense_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def expense_delete(request, pk):
     expense = get_object_or_404(Expense, pk=pk)
     if request.method == 'POST':
@@ -78,7 +78,7 @@ def expense_delete(request, pk):
     return redirect('expense_list')
 
 
-@admin_required
+@module_required('can_manage_finance')
 def challan_list(request):
     today = timezone.localdate()
     if request.method == 'POST':
@@ -164,7 +164,7 @@ def challan_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def challan_mark_paid(request, pk):
     challan = get_object_or_404(Challan, pk=pk)
     if request.method == 'POST':
@@ -176,13 +176,13 @@ def challan_mark_paid(request, pk):
     return redirect('challan_list')
 
 
-@admin_required
+@module_required('can_manage_finance')
 def challan_print(request, pk):
     challan = get_object_or_404(Challan, pk=pk)
     return render(request, 'finance/challan_print.html', {'challan': challan})
 
 
-@admin_required
+@module_required('can_manage_finance')
 def challan_edit(request, pk):
     challan = get_object_or_404(Challan, pk=pk)
     if request.method == 'POST':
@@ -199,7 +199,7 @@ def challan_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def challan_delete(request, pk):
     challan = get_object_or_404(Challan, pk=pk)
     if request.method == 'POST':
@@ -209,7 +209,7 @@ def challan_delete(request, pk):
     return redirect('challan_list')
 
 
-@admin_required
+@module_required('can_manage_finance')
 def advance_record(request):
     if request.method == 'POST':
         form = AdvanceForm(request.POST)
@@ -232,7 +232,7 @@ def advance_record(request):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def advance_by_labour(request):
     labours = Labour.objects.filter(is_active=True)
     labour_id = request.GET.get('labour', '')
@@ -262,7 +262,7 @@ def advance_by_labour(request):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def advance_edit(request, pk):
     adv = get_object_or_404(Advance, pk=pk)
     if request.method == 'POST':
@@ -279,7 +279,7 @@ def advance_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_finance')
 def advance_delete(request, pk):
     adv = get_object_or_404(Advance, pk=pk)
     if request.method == 'POST':

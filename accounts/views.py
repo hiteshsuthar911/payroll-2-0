@@ -20,7 +20,7 @@ from payroll.models import WageTransfer
 from payroll.services import get_monthly_wage_summary
 from projects.models import Project, WorkProgress
 
-from .decorators import admin_required, superadmin_required, supervisor_required
+from .decorators import admin_required, module_required, superadmin_required, supervisor_required
 from .forms import (
     AdminCreationForm,
     AdminUpdateForm,
@@ -43,15 +43,35 @@ class PortalLoginView(LoginView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        portal = self.request.GET.get('portal', '')
-        if portal not in ('admin', 'supervisor'):
+        portal = self.request.GET.get('portal', '') or self.request.POST.get('portal', '')
+        if portal not in ('superadmin', 'admin', 'supervisor'):
             next_url = self.request.GET.get('next', '')
-            if 'supervisor' in next_url:
+            if 'superadmin' in next_url:
+                portal = 'superadmin'
+            elif 'supervisor' in next_url:
                 portal = 'supervisor'
             elif 'admin' in next_url:
                 portal = 'admin'
         ctx['portal'] = portal
         return ctx
+
+    def form_valid(self, form):
+        portal = self.request.POST.get('portal', '') or self.request.GET.get('portal', '')
+        user = form.get_user()
+        if portal == 'superadmin' and not user.is_superadmin_role:
+            messages.error(self.request, 'Access denied: Only Superadmin can sign in to the Superadmin Portal.')
+            return self.form_invalid(form)
+        if portal == 'admin':
+            if user.is_supervisor_role:
+                messages.error(self.request, 'Access denied: Supervisors must sign in via the Supervisor Portal.')
+                return self.form_invalid(form)
+            if user.is_superadmin_role:
+                messages.error(self.request, 'Superadmin account cannot sign in here — please use the Superadmin Portal, or sign in with an Admin account.')
+                return self.form_invalid(form)
+        if portal == 'supervisor' and not user.is_supervisor_role:
+            messages.error(self.request, 'Access denied: Please use the Superadmin or Admin Portal for this account.')
+            return self.form_invalid(form)
+        return super().form_valid(form)
 
 
 def home_portal(request):
@@ -228,7 +248,7 @@ def supervisor_dashboard(request):
     })
 
 
-@admin_required
+@module_required('can_manage_supervisors')
 def supervisor_list(request):
     if request.method == 'POST':
         form = SupervisorCreationForm(request.POST, request.FILES)
@@ -292,7 +312,7 @@ def supervisor_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_supervisors')
 def supervisor_toggle_active(request, pk):
     supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
     if request.method == 'POST':
@@ -303,7 +323,7 @@ def supervisor_toggle_active(request, pk):
     return redirect('supervisor_list')
 
 
-@admin_required
+@module_required('can_manage_supervisors')
 def supervisor_edit(request, pk):
     supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
     if request.method == 'POST':
@@ -320,7 +340,7 @@ def supervisor_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_supervisors')
 def supervisor_delete(request, pk):
     supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
     if request.method == 'POST':

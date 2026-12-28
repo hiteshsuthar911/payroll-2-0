@@ -160,6 +160,7 @@
                   <span class="nav-link-title">Dashboard</span>
                 </a>
               </li>
+              {% if user.is_superadmin_role or user.can_manage_labour %}
               <li class="nav-item dropdown {% if request.resolver_match.url_name in 'labour_create,labour_list,labour_edit,labour_id_card,labour_cards,admin_attendance_cards,admin_workman_card_view' %}active{% endif %}">
                 <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-labour" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                   <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-users"></i></span>
@@ -180,6 +181,8 @@
                   </a>
                 </div>
               </li>
+              {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_payroll %}
               <li class="nav-item dropdown {% if request.resolver_match.url_name in 'bank_upi_transfers,transfer_history,transfer_edit,transfer_receipt,monthly_summary' %}active{% endif %}">
                 <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-payroll" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                   <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-currency-rupee"></i></span>
@@ -197,6 +200,8 @@
                   </a>
                 </div>
               </li>
+              {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_finance %}
               <li class="nav-item dropdown {% if request.resolver_match.url_name in 'advance_record,advance_by_labour,expense_list,expense_edit,advance_edit' %}active{% endif %}">
                 <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-advance-exp" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                   <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-receipt"></i></span>
@@ -220,6 +225,8 @@
                   <span class="nav-link-title">Challans</span>
                 </a>
               </li>
+              {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_projects %}
               <li class="nav-item dropdown {% if request.resolver_match.url_name in 'project_list,project_edit,project_pnl,client_payment_list,client_payment_edit,work_progress_list,work_progress_edit,project_plan_list' %}active{% endif %}">
                 <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-projects" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                   <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-building-skyscraper"></i></span>
@@ -246,12 +253,15 @@
                   </a>
                 </div>
               </li>
+              {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_supervisors %}
               <li class="nav-item {% if request.resolver_match.url_name in 'supervisor_list,supervisor_edit' %}active{% endif %}">
                 <a class="nav-link text-nowrap px-2" href="{% url 'supervisor_list' %}">
                   <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-user-shield"></i></span>
                   <span class="nav-link-title">Supervisors</span>
                 </a>
               </li>
+              {% endif %}
               {% if user.is_superadmin_role %}
               <li class="nav-item {% if request.resolver_match.url_name in 'admin_list,admin_edit' %}active{% endif %}">
                 <a class="nav-link text-nowrap px-2" href="{% url 'admin_list' %}">
@@ -362,7 +372,7 @@
                   <div><div class="fw-bold small">Apps Launcher</div><div class="text-muted" style="font-size:11px;">All Payroll 2.0 modules</div></div>
                 </a>
               </div>
-              {% if user.is_admin_role %}
+              {% if user.is_admin_role and user.is_superadmin_role or user.is_admin_role and user.can_manage_projects %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'admin_dashboard' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-indigo-lt text-indigo"><i class="ti ti-layout-dashboard"></i></span>
@@ -377,12 +387,14 @@
                 </a>
               </div>
               {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_supervisors %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'supervisor_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-dark-lt text-dark"><i class="ti ti-user-shield"></i></span>
                   <div><div class="fw-bold small">Manage Supervisors</div><div class="text-muted" style="font-size:11px;">Site supervisors &amp; reset requests</div></div>
                 </a>
               </div>
+              {% endif %}
               {% else %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'supervisor_dashboard' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
@@ -395,6 +407,7 @@
           </div>
 
           {% if user.is_admin_role %}
+          {% if user.is_superadmin_role or user.can_manage_labour %}
           <div class="quick-group mb-3">
             <div class="subheader mb-2">Labour &amp; Cards</div>
             <div class="row g-2">
@@ -424,10 +437,13 @@
               </div>
             </div>
           </div>
+          {% endif %}
 
+          {% if user.is_superadmin_role or user.can_manage_payroll or user.can_manage_finance %}
           <div class="quick-group mb-3">
             <div class="subheader mb-2">Payroll, Advances &amp; Billing</div>
             <div class="row g-2">
+              {% if user.is_superadmin_role or user.can_manage_payroll %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'bank_upi_transfers' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-green-lt text-green"><i class="ti ti-send"></i></span>
@@ -446,6 +462,8 @@
                   <div><div class="fw-bold small">Monthly Wage Summary</div><div class="text-muted" style="font-size:11px;">Attendance, advances &amp; net due</div></div>
                 </a>
               </div>
+              {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_finance %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'advance_record' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-orange-lt text-orange"><i class="ti ti-cash"></i></span>
@@ -470,8 +488,10 @@
                   <div><div class="fw-bold small">Delivery / Site Challans</div><div class="text-muted" style="font-size:11px;">Materials, GST, driver &amp; print</div></div>
                 </a>
               </div>
+              {% endif %}
             </div>
           </div>
+          {% endif %}
           {% else %}
           <div class="quick-group mb-3">
             <div class="subheader mb-2">Attendance &amp; Wages</div>
@@ -507,7 +527,7 @@
           <div class="quick-group mb-1">
             <div class="subheader mb-2">Projects, P&amp;L &amp; Site Tools</div>
             <div class="row g-2">
-              {% if user.is_admin_role %}
+              {% if user.is_admin_role and user.is_superadmin_role or user.is_admin_role and user.can_manage_projects %}
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'project_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-azure-lt text-azure"><i class="ti ti-building-skyscraper"></i></span>

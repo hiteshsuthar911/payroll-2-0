@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from accounts.decorators import admin_required
+from accounts.decorators import module_required
 from attendance.models import Attendance
 from finance.models import Challan, Expense
 
@@ -15,7 +15,7 @@ from .forms import ClientPaymentForm, ProjectForm, ProjectPlanForm, WorkProgress
 from .models import ClientPayment, Project, ProjectPlan, WorkProgress
 
 
-@admin_required
+@module_required('can_manage_projects')
 def project_list(request):
     if request.method == 'POST':
         form = ProjectForm(request.POST)
@@ -71,7 +71,7 @@ def project_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_projects')
 def project_edit(request, pk):
     proj = get_object_or_404(Project, pk=pk)
     if request.method == 'POST':
@@ -85,7 +85,7 @@ def project_edit(request, pk):
     return render(request, 'projects/project_edit.html', {'form': form, 'project': proj})
 
 
-@admin_required
+@module_required('can_manage_projects')
 def project_delete(request, pk):
     proj = get_object_or_404(Project, pk=pk)
     if request.method == 'POST':
@@ -95,7 +95,7 @@ def project_delete(request, pk):
     return redirect('project_list')
 
 
-@admin_required
+@module_required('can_manage_projects')
 def project_pnl(request):
     ptype = request.GET.get('type', '')
     status = request.GET.get('status', '')
@@ -188,7 +188,7 @@ def project_pnl(request):
     })
 
 
-@admin_required
+@module_required('can_manage_projects')
 def client_payment_list(request):
     if request.method == 'POST':
         form = ClientPaymentForm(request.POST)
@@ -259,7 +259,7 @@ def client_payment_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_projects')
 def client_payment_edit(request, pk):
     cp = get_object_or_404(ClientPayment, pk=pk)
     if request.method == 'POST':
@@ -273,7 +273,7 @@ def client_payment_edit(request, pk):
     return render(request, 'projects/client_payment_edit.html', {'form': form, 'payment': cp})
 
 
-@admin_required
+@module_required('can_manage_projects')
 def client_payment_delete(request, pk):
     cp = get_object_or_404(ClientPayment, pk=pk)
     if request.method == 'POST':

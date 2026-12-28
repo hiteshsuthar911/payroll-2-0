@@ -13,19 +13,22 @@
     <div class="card card-md">
       <div class="card-body">
         <div class="text-center mb-3">
-          {% if portal == 'admin' %}
-            <span class="badge bg-blue-lt fs-6 px-3 py-2">Admin Portal Login</span>
+          {% if portal == 'superadmin' %}
+            <span class="badge bg-warning-lt text-warning fs-6 px-3 py-2"><i class="ti ti-crown me-1"></i>Superadmin Portal Login</span>
+          {% elif portal == 'admin' %}
+            <span class="badge bg-blue-lt fs-6 px-3 py-2"><i class="ti ti-shield-lock me-1"></i>Admin Portal Login</span>
           {% elif portal == 'supervisor' %}
-            <span class="badge bg-green-lt fs-6 px-3 py-2">Supervisor Portal Login</span>
+            <span class="badge bg-green-lt fs-6 px-3 py-2"><i class="ti ti-checklist me-1"></i>Supervisor Portal Login</span>
           {% else %}
             <span class="badge bg-azure-lt fs-6 px-3 py-2">Portal Login</span>
           {% endif %}
         </div>
         <form method="post" novalidate>
           {% csrf_token %}
+          <input type="hidden" name="portal" value="{{ portal }}">
           {{ form|crispy }}
           <div class="form-footer">
-            <button type="submit" class="btn {% if portal == 'supervisor' %}btn-success{% else %}btn-primary{% endif %} w-100">
+            <button type="submit" class="btn {% if portal == 'superadmin' %}btn-warning text-dark fw-bold{% elif portal == 'supervisor' %}btn-success{% else %}btn-primary{% endif %} w-100">
               <i class="ti ti-login me-1"></i>Sign in
             </button>
           </div>

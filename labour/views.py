@@ -8,14 +8,14 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from accounts.decorators import admin_required
+from accounts.decorators import module_required
 from attendance.models import Attendance, ScannedAttendanceCard
 from finance.models import Advance
 from .forms import LabourForm
 from .models import Labour
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_list(request):
     q = request.GET.get('q', '').strip()
     status = request.GET.get('status', 'active')
@@ -51,7 +51,7 @@ def labour_list(request):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_create(request):
     if request.method == 'POST':
         form = LabourForm(request.POST, request.FILES)
@@ -68,7 +68,7 @@ def labour_create(request):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_edit(request, pk):
     labour = get_object_or_404(Labour, pk=pk)
     if request.method == 'POST':
@@ -87,7 +87,7 @@ def labour_edit(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_toggle_active(request, pk):
     labour = get_object_or_404(Labour, pk=pk)
     if request.method == 'POST':
@@ -98,7 +98,7 @@ def labour_toggle_active(request, pk):
     return redirect('labour_list')
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_delete(request, pk):
     labour = get_object_or_404(Labour, pk=pk)
     if request.method == 'POST':
@@ -108,13 +108,13 @@ def labour_delete(request, pk):
     return redirect('labour_list')
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_id_card(request, pk):
     labour = get_object_or_404(Labour.objects.select_related('assigned_supervisor'), pk=pk)
     return render(request, 'labour/labour_id_card.html', {'labour': labour})
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_profile(request, pk):
     from payroll.models import WageTransfer
     labour = get_object_or_404(Labour.objects.select_related('assigned_supervisor'), pk=pk)
@@ -150,7 +150,7 @@ def labour_profile(request, pk):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def labour_cards(request):
     q = request.GET.get('q', '').strip()
     trade = request.GET.get('trade', '').strip()
@@ -166,7 +166,7 @@ def labour_cards(request):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def admin_attendance_cards(request):
     today = timezone.localdate()
     month_year = request.GET.get('month_year', '').strip()
@@ -207,7 +207,7 @@ def admin_attendance_cards(request):
     })
 
 
-@admin_required
+@module_required('can_manage_labour')
 def admin_workman_card_view(request, pk):
     today = timezone.localdate()
     month_year = request.GET.get('month_year', '').strip()
