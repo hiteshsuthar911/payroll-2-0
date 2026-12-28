@@ -4,7 +4,7 @@ import urllib.request
 from datetime import timedelta
 from decimal import Decimal
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db.models import Count, Q, Sum
@@ -34,7 +34,22 @@ from .models import PasswordResetRequest, User, generate_temp_password
 
 class PortalLoginView(LoginView):
     template_name = 'accounts/login.html'
-    redirect_authenticated_user = True
+    redirect_authenticated_user = False
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method == 'GET' and request.user.is_authenticated:
+            portal = request.GET.get('portal', '')
+            if not portal:
+                return redirect('odoo_apps')
+            if portal == 'superadmin' and request.user.is_superadmin_role:
+                return redirect('odoo_apps')
+            if portal == 'admin' and request.user.is_admin_role and not request.user.is_superadmin_role:
+                return redirect('odoo_apps')
+            if portal == 'supervisor' and request.user.is_supervisor_role:
+                return redirect('odoo_apps')
+            # Logged-in user clicked a different portal's login link: clear old session so login form works cleanly
+            logout(request)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_success_url(self):
         if getattr(self.request.user, 'must_change_password', False):
@@ -72,6 +87,11 @@ class PortalLoginView(LoginView):
             messages.error(self.request, 'Access denied: Please use the Superadmin or Admin Portal for this account.')
             return self.form_invalid(form)
         return super().form_valid(form)
+
+
+def csrf_failure_view(request, reason=''):
+    messages.warning(request, 'Your session expired or the page was stale. Please try again.')
+    return redirect(request.META.get('HTTP_REFERER') or 'login')
 
 
 def home_portal(request):
