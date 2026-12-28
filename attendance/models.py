@@ -25,7 +25,7 @@ class Attendance(models.Model):
         on_delete=models.SET_NULL,
         related_name='attendances',
     )
-    date = models.DateField()
+    date = models.DateField(db_index=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PRESENT)
     overtime_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('0.0'))
     marked_by = models.ForeignKey(

@@ -26,8 +26,8 @@ class WageTransfer(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     payment_method = models.CharField(max_length=10, choices=METHOD_CHOICES, default=METHOD_UPI)
     reference_number = models.CharField(max_length=100, blank=True, help_text='UTR / UPI Transaction ID')
-    for_month = models.PositiveSmallIntegerField()
-    for_year = models.PositiveIntegerField()
+    for_month = models.PositiveSmallIntegerField(db_index=True)
+    for_year = models.PositiveIntegerField(db_index=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=STATUS_COMPLETED, verbose_name='Transfer Status')
     transfer_date = models.DateField(default=timezone.localdate, verbose_name='Transfer Date')
     transferred_by = models.ForeignKey(

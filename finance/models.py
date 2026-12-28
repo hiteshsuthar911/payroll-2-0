@@ -41,7 +41,7 @@ class Expense(models.Model):
     title = models.CharField(max_length=160, blank=True)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='MACHINE')
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    expense_date = models.DateField(default=timezone.localdate)
+    expense_date = models.DateField(default=timezone.localdate, db_index=True)
     paid_via = models.CharField(max_length=10, choices=PAID_VIA_CHOICES, default='CASH')
     notes = models.TextField(blank=True, verbose_name='Remarks / Note')
     added_by = models.ForeignKey(
@@ -100,7 +100,7 @@ class Challan(models.Model):
     )
     wing = models.CharField(max_length=60, blank=True, verbose_name='Wing / Floor')
     order_ref = models.CharField(max_length=80, blank=True, verbose_name='Order Ref / PO')
-    challan_date = models.DateField(default=timezone.localdate, verbose_name='Challan Date')
+    challan_date = models.DateField(default=timezone.localdate, db_index=True, verbose_name='Challan Date')
     received_date = models.DateField(null=True, blank=True, verbose_name='Received Date')
     supplier_name = models.CharField(max_length=160, default='', verbose_name='Supplier / Party Name')
     supplier_phone = models.CharField(max_length=20, blank=True, verbose_name='Supplier Phone')
@@ -156,7 +156,7 @@ class Advance(models.Model):
 
     labour = models.ForeignKey(Labour, on_delete=models.CASCADE, related_name='advances')
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    advance_date = models.DateField(default=timezone.localdate)
+    advance_date = models.DateField(default=timezone.localdate, db_index=True)
     paid_via = models.CharField(max_length=10, choices=PAID_VIA_CHOICES, default='CASH')
     reference_number = models.CharField(max_length=100, blank=True)
     notes = models.TextField(blank=True, verbose_name='Note & Remark')
