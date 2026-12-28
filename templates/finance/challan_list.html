@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Delivery / Site Challans - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Site Materials &amp; Billing</div>
+      <h2 class="page-title"><i class="ti ti-file-invoice me-2 text-primary"></i>Delivery &amp; Site Challans</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#addChallanCollapse">
+        <i class="ti ti-plus me-1"></i>New Challan
+      </button>
+      <a href="?month={{ month_str }}&from_date={{ from_date }}&to_date={{ to_date }}&project={{ project_id }}&category={{ category_filter }}&status={{ status_filter }}&q={{ q }}&export=csv" class="btn btn-outline-success">
+        <i class="ti ti-download me-1"></i>Export CSV
+      </a>
+      <button type="button" class="btn btn-outline-secondary" id="toggleChallanGalleryBtn">
+        <i class="ti ti-photo me-1"></i>Gallery
+      </button>
+      <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="ti ti-printer me-1"></i>Print
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-3 d-print-none">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Filtered Challans</div>
+      <div class="h2 mb-0">{{ challan_count }}</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Total Challan Value</div>
+      <div class="h2 mb-0">₹{{ total_amount }}</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Total Paid</div>
+      <div class="h2 mb-0 text-success">₹{{ total_paid }}</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Balance Payable</div>
+      <div class="h2 mb-0 text-danger">₹{{ total_balance }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="collapse {% if form.errors %}show{% endif %} d-print-none mb-4" id="addChallanCollapse">
+  <div class="card border-primary">
+    <div class="card-header">
+      <h3 class="card-title"><i class="ti ti-file-plus me-2"></i>Record Detailed Delivery / Site Challan</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="subheader mb-2">1. Site &amp; Document Info</div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-3">{{ form.project|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.wing|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.challan_number|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.invoice_no|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.order_ref|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.challan_date|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.received_date|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.account_of|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.status|as_crispy_field }}</div>
+        </div>
+
+        <div class="subheader mb-2">2. Supplier, Vehicle &amp; Driver Details</div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">{{ form.supplier_name|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.supplier_phone|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.vehicle_no|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.driver_name|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.driver_phone|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.unloaded_by|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.url_link|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.remarks|as_crispy_field }}</div>
+        </div>
+
+        <div class="subheader mb-2">3. Material, Rate, GST &amp; Payment</div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-3">{{ form.material_category|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.material_item|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.quantity_unit|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.rate_per_unit|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.gst_percent|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.gst_amount|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.transport_charge|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.amount|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.payment_mode|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.paid_amount|as_crispy_field }}</div>
+          <div class="col-md-1">{{ form.paid_date|as_crispy_field }}</div>
+        </div>
+
+        <div class="subheader mb-2">4. Challan Photos (Up to 4)</div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-3">{{ form.photo|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.photo2|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.photo3|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.photo4|as_crispy_field }}</div>
+        </div>
+
+        {% if form.errors %}
+          <div class="alert alert-danger">{{ form.errors }}</div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-check me-1"></i>Save Challan
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-2">
+        <label class="form-label small text-muted mb-1">Building / Project</label>
+        <select name="project" class="form-select">
+          <option value="">All Projects</option>
+          {% for p in projects %}
+            <option value="{{ p.id }}" {% if project_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Material Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for val, label in material_categories %}
+            <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Month</label>
+        <input type="month" name="month" value="{{ month_str }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">From Date</label>
+        <input type="date" name="from_date" value="{{ from_date }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">To Date</label>
+        <input type="date" name="to_date" value="{{ to_date }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search Challan No, Invoice, Vehicle, Driver, Supplier, Material...">
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+        <a href="{% url 'challan_list' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="challanGallerySection" class="d-none mb-3">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="ti ti-photo me-2"></i>Challan Photo Gallery</h3></div>
+    <div class="card-body">
+      <div class="row row-cards">
+        {% for c in challans %}
+          {% if c.photo %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="card">
+              <a href="{{ c.photo.url }}" target="_blank"><img src="{{ c.photo.url }}" class="card-img-top" style="height:140px;object-fit:cover;"></a>
+              <div class="card-body p-2 small">
+                <div class="fw-bold">{{ c.challan_number }}</div>
+                <div class="text-muted">{{ c.supplier_name }} &bull; {{ c.material_item }}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Photo</th>
+          <th>Challan &amp; Invoice</th>
+          <th>Project &amp; Dates</th>
+          <th>Supplier &amp; Driver</th>
+          <th>Material &amp; Qty</th>
+          <th class="text-end">Total / Paid / Bal</th>
+          <th>Status</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in challans %}
+        <tr>
+          <td>
+            {% if c.photo %}
+              <a href="{{ c.photo.url }}" target="_blank">
+                <img src="{{ c.photo.url }}" alt="{{ c.challan_number }}" class="avatar avatar-sm rounded">
+              </a>
+            {% else %}
+              <span class="text-muted small">-</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="fw-bold">{{ c.challan_number }}</div>
+            {% if c.invoice_no %}<div class="small text-muted">Inv: {{ c.invoice_no }}</div>{% endif %}
+          </td>
+          <td>
+            <div class="fw-medium">{{ c.project.name|default:"General" }}{% if c.wing %} ({{ c.wing }}){% endif %}</div>
+            <div class="small text-muted">{{ c.challan_date|date:"d M Y" }}</div>
+          </td>
+          <td>
+            <div class="fw-medium">{{ c.supplier_name }}</div>
+            <div class="small text-muted">{{ c.vehicle_no|default:"-" }}{% if c.driver_name %} &bull; {{ c.driver_name }}{% endif %}</div>
+          </td>
+          <td>
+            <span class="badge bg-indigo-lt">{{ c.get_material_category_display }}</span>
+            <div class="fw-medium">{{ c.material_item }}</div>
+            <div class="small text-muted">{{ c.quantity_unit|default:"" }}{% if c.rate_per_unit %} @ ₹{{ c.rate_per_unit }}{% endif %}</div>
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="fw-bold">₹{{ c.amount }}</div>
+            <div class="small text-success">Paid: ₹{{ c.paid_amount }}</div>
+            {% if c.balance_due > 0 %}<div class="small text-danger fw-medium">Bal: ₹{{ c.balance_due }}</div>{% endif %}
+          </td>
+          <td>
+            {% if c.status == 'PAID' %}
+              <span class="badge bg-green-lt">Paid</span>
+            {% elif c.status == 'RECEIVED' %}
+              <span class="badge bg-blue-lt">Received</span>
+            {% else %}
+              <span class="badge bg-yellow-lt">Pending</span>
+            {% endif %}
+          </td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'challan_print' c.pk %}" class="btn btn-sm btn-outline-secondary">Print</a>
+              <a href="{% url 'challan_edit' c.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              {% if c.status != 'PAID' %}
+              <form method="post" action="{% url 'challan_mark_paid' c.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'challan_delete' c.pk %}" onsubmit="return confirm('Delete challan {{ c.challan_number }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No challans recorded for {{ month_str|default:"this filter" }}. Click "New Challan" to add one.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const toggleChGal = document.getElementById('toggleChallanGalleryBtn');
+  const chGalSec = document.getElementById('challanGallerySection');
+  if (toggleChGal && chGalSec) {
+    toggleChGal.addEventListener('click', () => chGalSec.classList.toggle('d-none'));
+  }
+
+  // Auto-calculate GST & Total Amount from Qty (numeric prefix) * Rate + Transport
+  const qtyInp = document.getElementById('id_quantity_unit');
+  const rateInp = document.getElementById('id_rate_per_unit');
+  const gstPctInp = document.getElementById('id_gst_percent');
+  const gstAmtInp = document.getElementById('id_gst_amount');
+  const transInp = document.getElementById('id_transport_charge');
+  const totalInp = document.getElementById('id_amount');
+
+  function autoCalcChallan() {
+    const qtyMatch = (qtyInp?.value || '').match(/[\d.]+/);
+    const qty = qtyMatch ? parseFloat(qtyMatch[0]) : 0;
+    const rate = parseFloat(rateInp?.value) || 0;
+    const gstPct = parseFloat(gstPctInp?.value) || 0;
+    const trans = parseFloat(transInp?.value) || 0;
+    if (qty > 0 && rate > 0) {
+      const base = qty * rate;
+      const gstAmt = +(base * gstPct / 100).toFixed(2);
+      if (gstAmtInp) gstAmtInp.value = gstAmt;
+      if (totalInp) totalInp.value = +(base + gstAmt + trans).toFixed(2);
+    }
+  }
+  [qtyInp, rateInp, gstPctInp, transInp].forEach(el => {
+    if (el) el.addEventListener('input', autoCalcChallan);
+  });
+</script>
+{% endblock %}

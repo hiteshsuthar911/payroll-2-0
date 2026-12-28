@@ -1,0 +1,62 @@
+<tr id="att-row-{{ row.labour.id }}">
+  <td>
+    <div class="fw-medium">{{ row.labour.full_name }}</div>
+    <div class="text-muted small">{{ row.labour.phone }}</div>
+  </td>
+  <td>{{ row.labour.trade_role }}</td>
+  <td>₹{{ row.labour.daily_wage }}</td>
+  <td>
+    {% if row.attendance %}
+      {% if row.attendance.status == 'PRESENT' %}
+        <span class="badge bg-green-lt">Present</span>
+      {% elif row.attendance.status == 'HALF' %}
+        <span class="badge bg-yellow-lt">Half Day</span>
+      {% else %}
+        <span class="badge bg-red-lt">Absent</span>
+      {% endif %}
+      <div class="small text-muted">Earned: ₹{{ row.attendance.wage_earned }}</div>
+    {% else %}
+      <span class="badge bg-secondary-lt">Not Marked</span>
+    {% endif %}
+  </td>
+  <td>
+    <form class="d-flex flex-wrap align-items-center gap-2"
+          hx-post="{% url 'mark_attendance' row.labour.id %}"
+          hx-target="#att-row-{{ row.labour.id }}"
+          hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+      <div class="input-group input-group-sm" style="width: 110px;">
+        <span class="input-group-text">OT</span>
+        <input type="number" step="0.5" min="0" name="overtime_hours"
+               value="{{ row.attendance.overtime_hours|default:'0' }}"
+               class="form-control">
+      </div>
+      <div class="btn-group btn-group-sm" role="group">
+        <button type="submit" name="status" value="PRESENT"
+                class="btn {% if row.attendance.status == 'PRESENT' %}btn-success{% else %}btn-outline-success{% endif %}">
+          Present
+        </button>
+        <button type="submit" name="status" value="HALF"
+                class="btn {% if row.attendance.status == 'HALF' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+          Half
+        </button>
+        <button type="submit" name="status" value="ABSENT"
+                class="btn {% if row.attendance.status == 'ABSENT' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+          Absent
+        </button>
+      </div>
+      {% if row.attendance %}
+      <button type="button"
+              class="btn btn-sm btn-outline-secondary"
+              hx-post="{% url 'delete_attendance' row.labour.id %}"
+              hx-vals='{"date": "{{ selected_date|date:"Y-m-d" }}"}'
+              hx-target="#att-row-{{ row.labour.id }}"
+              hx-swap="outerHTML"
+              title="Clear attendance">
+        <i class="ti ti-trash"></i>
+      </button>
+      {% endif %}
+    </form>
+  </td>
+</tr>

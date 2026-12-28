@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Transfer History - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal</div>
+      <h2 class="page-title">Transfer History</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+      <span class="badge bg-green-lt fs-6 p-2">Total Completed: ₹{{ total_amount }}</span>
+      <a href="?q={{ q }}&month={{ month_str }}&method={{ method }}&export=csv" class="btn btn-outline-success">
+        <i class="ti ti-download me-1"></i>Export CSV
+      </a>
+      <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="ti ti-printer me-1"></i>Print All Transfers
+      </button>
+      <a href="{% url 'bank_upi_transfers' %}" class="btn btn-primary">
+        <i class="ti ti-send me-1"></i>New Transfer
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="d-none d-print-block mb-3 pb-2 border-bottom">
+  <h2 class="mb-0">Payroll 2.0 — Bank &amp; UPI Transfer History</h2>
+  <div class="small text-muted">Total Completed: ₹{{ total_amount }}{% if method %} | Mode: {{ method }}{% endif %}{% if q %} | Search: {{ q }}{% endif %}</div>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-1">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Labour name or UTR/UPI ref...">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Month</label>
+        <input type="month" name="month" value="{{ month_str }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Payment Mode</label>
+        <select name="method" class="form-select">
+          <option value="">All Modes</option>
+          <option value="BANK" {% if method == 'BANK' %}selected{% endif %}>Bank Transfer</option>
+          <option value="UPI" {% if method == 'UPI' %}selected{% endif %}>UPI</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <a href="{% url 'transfer_history' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Transfer Date</th>
+          <th>Labour</th>
+          <th>For Month</th>
+          <th>Payment Mode</th>
+          <th>Reference</th>
+          <th class="text-end">Amount</th>
+          <th>Status</th>
+          <th>Note &amp; Remark</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transfers %}
+        <tr>
+          <td>{{ t.transfer_date|date:"d M Y" }}</td>
+          <td class="fw-medium">{{ t.labour.full_name }}</td>
+          <td>{{ t.for_month }}/{{ t.for_year }}</td>
+          <td><span class="badge bg-azure-lt">{{ t.get_payment_method_display }}</span></td>
+          <td>{{ t.reference_number|default:"-" }}</td>
+          <td class="text-end fw-medium">₹{{ t.amount }}</td>
+          <td>
+            {% if t.status == 'COMPLETED' %}
+              <span class="badge bg-green-lt">{{ t.get_status_display }}</span>
+            {% elif t.status == 'PENDING' %}
+              <span class="badge bg-yellow-lt">{{ t.get_status_display }}</span>
+            {% else %}
+              <span class="badge bg-red-lt">{{ t.get_status_display }}</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small">{{ t.notes|default:"-" }}</td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'transfer_receipt' t.pk %}" class="btn btn-sm btn-outline-primary">Print</a>
+              <a href="{% url 'transfer_edit' t.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'transfer_delete' t.pk %}" onsubmit="return confirm('Delete this transfer record?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No transfer history found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Transfer Receipt #{{ transfer.id }} - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal</div>
+      <h2 class="page-title">Wage Transfer Receipt</h2>
+    </div>
+    <div class="col-auto ms-auto d-flex gap-2">
+      <a href="{% url 'transfer_history' %}" class="btn btn-outline-secondary">Back to History</a>
+      <button onclick="window.print()" class="btn btn-primary">
+        <i class="ti ti-printer me-1"></i>Print Receipt
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card card-lg">
+  <div class="card-body">
+    <div class="row mb-4 pb-3 border-bottom">
+      <div class="col-6">
+        <p class="h2 mb-1">Payroll 2.0</p>
+        <p class="text-muted mb-0">Wage Payment Voucher / Transfer Receipt</p>
+      </div>
+      <div class="col-6 text-end">
+        <p class="h3 mb-1">Voucher #TXN-{{ transfer.id|stringformat:"05d" }}</p>
+        <div class="text-muted small mb-1">Transfer Date: {{ transfer.transfer_date|date:"d M Y" }}</div>
+        <span class="badge {% if transfer.status == 'COMPLETED' %}bg-green-lt{% elif transfer.status == 'PENDING' %}bg-yellow-lt{% else %}bg-red-lt{% endif %}">
+          {{ transfer.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <table class="table table-bordered mb-4">
+      <tbody>
+        <tr>
+          <th class="w-30">Paid To (Labour)</th>
+          <td class="fw-bold">{{ transfer.labour.full_name }} ({{ transfer.labour.trade_role }})</td>
+        </tr>
+        <tr>
+          <th>Mobile No</th>
+          <td>{{ transfer.labour.phone }}</td>
+        </tr>
+        <tr>
+          <th>For Month / Year</th>
+          <td>{{ transfer.for_month }}/{{ transfer.for_year }}</td>
+        </tr>
+        <tr>
+          <th>Payment Mode</th>
+          <td>{{ transfer.get_payment_method_display }}</td>
+        </tr>
+        <tr>
+          <th>Account / UPI Details</th>
+          <td>
+            {% if transfer.payment_method == 'UPI' %}
+              UPI ID: {{ transfer.labour.upi_id|default:"-" }} {% if transfer.labour.upi_app %}({{ transfer.labour.get_upi_app_display }}){% endif %}
+            {% else %}
+              {{ transfer.labour.account_holder_name|default:transfer.labour.full_name }} &bull;
+              {{ transfer.labour.bank_name|default:"-" }} &bull;
+              A/C: {{ transfer.labour.account_number|default:"-" }} &bull;
+              IFSC: {{ transfer.labour.ifsc_code|default:"-" }}
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <th>UTR / Reference No</th>
+          <td>{{ transfer.reference_number|default:"-" }}</td>
+        </tr>
+        <tr>
+          <th>Amount Paid</th>
+          <td class="fs-3 fw-bold text-success">₹{{ transfer.amount }}</td>
+        </tr>
+        <tr>
+          <th>Note &amp; Remark</th>
+          <td>{{ transfer.notes|default:"-" }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="row pt-4 mt-4 text-center small text-muted">
+      <div class="col-6">
+        <div class="mt-4 border-top pt-2">Receiver Signature ({{ transfer.labour.full_name }})</div>
+      </div>
+      <div class="col-6">
+        <div class="mt-4 border-top pt-2">Authorized Signatory</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

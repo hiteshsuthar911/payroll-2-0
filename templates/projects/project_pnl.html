@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Project Profit &amp; Loss - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Projects &amp; P&amp;L</div>
+      <h2 class="page-title"><i class="ti ti-chart-pie me-2 text-primary"></i>Project Profit &amp; Loss Report</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap gap-2">
+      <a href="?type={{ ptype }}&status={{ status }}&q={{ q }}&export=csv" class="btn btn-outline-success">
+        <i class="ti ti-download me-1"></i>Export CSV
+      </a>
+      <a href="{% url 'client_payment_list' %}" class="btn btn-outline-primary">
+        <i class="ti ti-cash me-1"></i>Client Payments
+      </a>
+      <a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-building-skyscraper me-1"></i>Projects
+      </a>
+      <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="ti ti-printer me-1"></i>Print P&amp;L
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Project Type</label>
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          {% for val, label in project_types %}
+            <option value="{{ val }}" {% if ptype == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-1">Search Project / Client</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search site or client...">
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary"><i class="ti ti-filter me-1"></i>Filter</button>
+        <a href="{% url 'project_pnl' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="subheader">Client Received</div>
+        <div class="h2 mb-0 text-success">₹{{ totals.received }}</div>
+        <div class="text-muted small">Contract: ₹{{ totals.contract }} | Due: ₹{{ totals.pending }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="subheader">Total Labour Cost</div>
+        <div class="h2 mb-0">₹{{ totals.labour }}</div>
+        <div class="text-muted small">From site-wise Daily Hajzri</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="subheader">Materials + Expenses</div>
+        <div class="h2 mb-0">₹{{ totals.challan|add:totals.expense }}</div>
+        <div class="text-muted small">Challans: ₹{{ totals.challan }} | Misc: ₹{{ totals.expense }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="subheader">Net Profit / Loss</div>
+        <div class="h2 mb-0 {% if totals.profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+          ₹{{ totals.profit }}
+        </div>
+        <div class="text-muted small">Total Cost: ₹{{ totals.cost }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table table-striped">
+      <thead>
+        <tr>
+          <th>Project / Site</th>
+          <th>Type &amp; Status</th>
+          <th class="text-end">Received</th>
+          <th class="text-end">Pending</th>
+          <th class="text-end">Labour</th>
+          <th class="text-end">Challans</th>
+          <th class="text-end">Expenses</th>
+          <th class="text-end">Total Cost</th>
+          <th class="text-end">Net Profit / Loss</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ r.project.name }}</div>
+            <div class="small text-muted">Contract: ₹{{ r.project.contract_amount }}</div>
+          </td>
+          <td>
+            <div><span class="badge bg-indigo-lt">{{ r.project.get_project_type_display }}</span></div>
+            <div class="small text-muted mt-1">{{ r.project.get_status_display }}</div>
+          </td>
+          <td class="text-end text-success fw-medium">₹{{ r.received }}</td>
+          <td class="text-end text-warning">₹{{ r.pending_receivable }}</td>
+          <td class="text-end">₹{{ r.labour_cost }}</td>
+          <td class="text-end">₹{{ r.challan_cost }}</td>
+          <td class="text-end">₹{{ r.expense_cost }}</td>
+          <td class="text-end fw-medium">₹{{ r.total_cost }}</td>
+          <td class="text-end fw-bold {% if r.net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+            ₹{{ r.net_profit }}
+            {% if r.net_profit >= 0 %}
+              <span class="badge bg-green-lt ms-1">Profit</span>
+            {% else %}
+              <span class="badge bg-red-lt ms-1">Loss</span>
+            {% endif %}
+          </td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'client_payment_list' %}?project={{ r.project.pk }}" class="btn btn-sm btn-outline-success">Payments</a>
+              <a href="{% url 'challan_list' %}?project={{ r.project.pk }}" class="btn btn-sm btn-outline-secondary">Challans</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="text-center text-muted py-4">No projects found.</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if rows %}
+      <tfoot>
+        <tr class="fw-bold bg-light">
+          <td colspan="2">Grand Total ({{ rows|length }} Projects)</td>
+          <td class="text-end text-success">₹{{ totals.received }}</td>
+          <td class="text-end text-warning">₹{{ totals.pending }}</td>
+          <td class="text-end">₹{{ totals.labour }}</td>
+          <td class="text-end">₹{{ totals.challan }}</td>
+          <td class="text-end">₹{{ totals.expense }}</td>
+          <td class="text-end">₹{{ totals.cost }}</td>
+          <td class="text-end {% if totals.profit >= 0 %}text-success{% else %}text-danger{% endif %}">₹{{ totals.profit }}</td>
+          <td class="d-print-none"></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Miscellaneous Expenses - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Add &amp; View Advance</div>
+      <h2 class="page-title"><i class="ti ti-coffee me-2"></i>Miscellaneous Expenses (Chai, Fare, Food, etc.)</h2>
+    </div>
+    <div class="col-auto ms-auto">
+      <span class="badge bg-purple-lt fs-6 p-2">Total: ₹{{ total_expenses }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <div class="row align-items-center">
+            <label class="col-md-4 col-form-label" for="{{ form.project.id_for_label }}">Project:</label>
+            <div class="col-md-8">{{ form.project }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="row align-items-center">
+            <label class="col-md-4 col-form-label" for="{{ form.labour.id_for_label }}">Labour / Co.:</label>
+            <div class="col-md-8">{{ form.labour }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="row align-items-center">
+            <label class="col-md-4 col-form-label" for="{{ form.category.id_for_label }}">Category:</label>
+            <div class="col-md-8">{{ form.category }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="row align-items-center">
+            <label class="col-md-4 col-form-label" for="{{ form.amount.id_for_label }}">Amount (₹):</label>
+            <div class="col-md-8">{{ form.amount }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="row align-items-center">
+            <label class="col-md-4 col-form-label" for="{{ form.expense_date.id_for_label }}">Date:</label>
+            <div class="col-md-8">{{ form.expense_date }}</div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="row align-items-center">
+            <label class="col-md-2 col-form-label" for="{{ form.notes.id_for_label }}">Remarks / Note:</label>
+            <div class="col-md-10">{{ form.notes }}</div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-outline-dark">
+        <i class="ti ti-check me-1"></i>Save Misc Expense
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="d-flex align-items-center justify-content-between mb-2">
+  <h3 class="mb-0">Recorded Miscellaneous Expenses</h3>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-1">Filter Month</label>
+        <input type="month" name="month" value="{{ month_str }}" class="form-control" onchange="this.form.submit()">
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-1">Category</label>
+        <select name="category" class="form-select" onchange="this.form.submit()">
+          <option value="">All Categories</option>
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <a href="{% url 'expense_list' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Project / Site</th>
+          <th>Labour / Company</th>
+          <th>Category</th>
+          <th>Remarks / Note</th>
+          <th class="text-end">Amount</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr>
+          <td>{{ e.expense_date|date:"d M Y" }}</td>
+          <td>{{ e.project.name|default:"General Overhead" }}</td>
+          <td class="fw-medium">{{ e.labour.full_name|default:"Company / Site Expense (General)" }}</td>
+          <td><span class="badge bg-purple-lt">{{ e.get_category_display }}</span></td>
+          <td class="text-muted small">{{ e.notes|default:"-" }}</td>
+          <td class="text-end fw-medium">₹{{ e.amount }}</td>
+          <td>
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'expense_edit' e.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'expense_delete' e.pk %}" onsubmit="return confirm('Delete this expense?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No miscellaneous expenses recorded for {{ month_str|default:"this period" }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form input, form select').forEach(el => {
+    if (el.tagName === 'SELECT') el.classList.add('form-select');
+    else if (el.type !== 'hidden' && el.type !== 'submit') el.classList.add('form-control');
+  });
+</script>
+{% endblock %}

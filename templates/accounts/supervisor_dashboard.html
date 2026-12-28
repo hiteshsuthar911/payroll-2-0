@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Supervisor Dashboard - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="card border-0 text-white mb-4" style="background: linear-gradient(135deg, #064e3b 0%, #059669 100%);">
+  <div class="card-body p-4">
+    <div class="row align-items-center g-3">
+      <div class="col">
+        <div class="small text-uppercase opacity-75 fw-bold mb-1">Supervisor Portal &bull; {{ today|date:"l, d M Y" }}</div>
+        <h2 class="h1 mb-1 text-white">Site Operations Overview</h2>
+        <div class="opacity-75 small">
+          Assigned Workers: <strong>{{ total_labour }}</strong> &bull; Present Today: <strong>{{ present_count }}</strong> &bull; Unmarked: <strong>{{ unmarked_count }}</strong>
+        </div>
+      </div>
+      <div class="col-12 col-md-auto ms-auto d-print-none">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'daily_attendance' %}" class="btn btn-light fw-bold">
+            <i class="ti ti-checklist me-1"></i>Mark Daily Hajzri
+          </a>
+          <a href="{% url 'work_progress_list' %}" class="btn btn-outline-light">
+            <i class="ti ti-progress-check me-1"></i>Log Work Status
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-blue-lt text-blue me-3"><i class="ti ti-users fs-2"></i></span>
+          <div>
+            <div class="subheader">Assigned Labour</div>
+            <div class="h2 mb-0">{{ total_labour }}</div>
+          </div>
+        </div>
+        <div class="text-muted small">{{ unmarked_count }} unmarked today</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-green-lt text-green me-3"><i class="ti ti-user-check fs-2"></i></span>
+          <div>
+            <div class="subheader">Present Today</div>
+            <div class="h2 mb-0 text-success">{{ present_count }}</div>
+          </div>
+        </div>
+        <div class="text-muted small">Half day: {{ half_count }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-red-lt text-red me-3"><i class="ti ti-user-x fs-2"></i></span>
+          <div>
+            <div class="subheader">Absent Today</div>
+            <div class="h2 mb-0 text-danger">{{ absent_count }}</div>
+          </div>
+        </div>
+        <div class="text-muted small"><a href="{% url 'attendance_sheet' %}">Open Attendance Sheet</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-purple-lt text-purple me-3"><i class="ti ti-currency-rupee fs-2"></i></span>
+          <div>
+            <div class="subheader">Monthly Wages</div>
+            <div class="h2 mb-0">₹{{ totals.total_gross }}</div>
+          </div>
+        </div>
+        <div class="text-muted small"><a href="{% url 'wage_report' %}">View Wage Report</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-cards">
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'daily_attendance' %}" class="card card-link">
+      <div class="card-body d-flex align-items-center">
+        <span class="avatar bg-primary text-white me-3"><i class="ti ti-checklist"></i></span>
+        <div>
+          <div class="fw-bold">Daily Hajzri</div>
+          <div class="text-muted small">Mark attendance &amp; OT</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'attendance_sheet' %}" class="card card-link">
+      <div class="card-body d-flex align-items-center">
+        <span class="avatar bg-azure text-white me-3"><i class="ti ti-calendar-stats"></i></span>
+        <div>
+          <div class="fw-bold">Attendance Sheet</div>
+          <div class="text-muted small">Print Workman Cards</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'work_progress_list' %}" class="card card-link">
+      <div class="card-body d-flex align-items-center">
+        <span class="avatar bg-green text-white me-3"><i class="ti ti-progress-check"></i></span>
+        <div>
+          <div class="fw-bold">Work Status</div>
+          <div class="text-muted small">Log tasks &amp; site photos</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'project_plan_list' %}" class="card card-link">
+      <div class="card-body d-flex align-items-center">
+        <span class="avatar bg-indigo text-white me-3"><i class="ti ti-map"></i></span>
+        <div>
+          <div class="fw-bold">Site Plans</div>
+          <div class="text-muted small">View drawings &amp; PDFs</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

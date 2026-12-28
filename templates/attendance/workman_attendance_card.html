@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Workman's Attendance Card - {{ labour.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">{% if is_admin_portal %}Admin Portal{% else %}Supervisor Portal{% endif %}</div>
+      <h2 class="page-title">Workman's Attendance Card — {{ labour.full_name }}</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap gap-2">
+      {% if is_admin_portal %}
+        <a href="{% url 'admin_attendance_cards' %}?month_year={{ month_str }}" class="btn btn-outline-secondary">Back to Cards</a>
+      {% else %}
+        <a href="{% url 'attendance_sheet' %}?month_year={{ month_str }}" class="btn btn-outline-secondary">Back to Sheet</a>
+      {% endif %}
+      <button onclick="window.print()" class="btn btn-primary">
+        <i class="ti ti-printer me-1"></i>Print Attendance Card
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="mx-auto" style="max-width: 920px; background-color: #f9d5e5; color: #111; border: 2px solid #111; padding: 14px;">
+  <div class="row g-0 border border-dark mb-3 print-two-col">
+    <div class="col-md-6 p-3 border-end border-dark small">
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Total Days</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ days_in_month }}</span></div>
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Present Days</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ present_days }}</span></div>
+      <div class="d-flex mb-1">
+        <span class="text-nowrap me-2">Rate Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ rate_rs }}</span>
+        <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2 fw-bold">{{ rate_p }}</span>
+      </div>
+      <div class="d-flex mb-1">
+        <span class="text-nowrap me-2">Total Amt. Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ total_rs }}</span>
+        <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2 fw-bold">{{ total_p }}</span>
+      </div>
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Advance Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ total_advance }}</span></div>
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Deduction Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">0</span></div>
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Total Ded. Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ total_advance }}</span></div>
+      <div class="d-flex mb-1">
+        <span class="text-nowrap me-2">Bal. Payable Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ bal_rs }}</span>
+        <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2 fw-bold">{{ bal_p }}</span>
+      </div>
+      <div class="d-flex mb-1"><span class="text-nowrap me-2">Paid Date</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+      <div class="d-flex"><span class="text-nowrap me-2">Sign.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+    </div>
+
+    <div class="col-md-6 p-3 small">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="text-center flex-fill fw-bold fs-4 lh-sm">
+          WORKMAN'S<br>ATTENDANCE<br>CARD
+        </div>
+        <div class="bg-white p-1 border border-dark text-center ms-2">
+          <div id="cardQrCode"></div>
+          <div class="fw-bold" style="font-size: 9px;">PAT-{{ labour.id|stringformat:"04d" }}</div>
+        </div>
+      </div>
+      <div class="d-flex mb-2"><span class="text-nowrap me-2">Name of the Factory</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">Payroll 2.0 / {{ user.site_name|default:"Site" }}</span></div>
+      <div class="d-flex mb-2"><span class="text-nowrap me-2">Card No.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">PAT-{{ labour.id|stringformat:"04d" }}</span></div>
+      <div class="d-flex mb-2"><span class="text-nowrap me-2">Name</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ labour.full_name|upper }}</span></div>
+      <div class="d-flex mb-2">
+        <span class="text-nowrap me-2">Category</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ labour.trade_role }}</span>
+        <span class="text-nowrap mx-2">Ph.</span><span class="border-bottom border-dark px-2 fw-bold">{{ labour.phone }}</span>
+      </div>
+      <div class="d-flex mb-2"><span class="text-nowrap me-2">For the month of</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">{{ month_name }} {{ year }}</span></div>
+      <div class="d-flex"><span class="text-nowrap me-2">Wages at the rate of Rs.</span><span class="flex-fill border-bottom border-dark px-2 fw-bold">₹{{ rate_8h }} (8h) / ₹{{ labour.daily_wage }} (12h)</span></div>
+    </div>
+  </div>
+
+  <div class="row g-2 print-two-col">
+    <div class="col-md-6">
+      <table class="table table-sm table-bordered border-dark mb-0 text-center small" style="background-color: #f9d5e5;">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Present / Absent</th>
+            <th>Advance</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in left_days %}
+          <tr>
+            <td class="fw-bold">{{ d.day }}</td>
+            <td class="fw-bold">{{ d.code }}</td>
+            <td>{{ d.advance }}</td>
+            <td class="text-start">{{ d.remarks }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col-md-6">
+      <table class="table table-sm table-bordered border-dark mb-0 text-center small" style="background-color: #f9d5e5;">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Present / Absent</th>
+            <th>Advance</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in right_days %}
+          <tr>
+            <td class="fw-bold">{{ d.day }}</td>
+            <td class="fw-bold">{{ d.code }}</td>
+            <td>{{ d.advance }}</td>
+            <td class="text-start">{{ d.remarks }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if not is_admin_portal %}
+<div class="card d-print-none mt-4 mx-auto" style="max-width: 920px;">
+  <div class="card-header">
+    <h3 class="card-title"><i class="ti ti-photo-up me-2"></i>Upload Filled Attendance Card Photo</h3>
+  </div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center mb-3">
+      {% csrf_token %}
+      <div class="col-12 col-md-7">
+        <input type="file" name="card_photo" accept="image/*" capture="environment" class="form-control" required>
+      </div>
+      <div class="col-12 col-md-auto">
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-upload me-1"></i>Upload Card Photo
+        </button>
+      </div>
+    </form>
+
+    {% if saved_cards %}
+    <div class="row row-cards">
+      {% for sc in saved_cards %}
+      <div class="col-sm-6 col-md-4">
+        <div class="card">
+          <a href="{{ sc.card_photo.url }}" target="_blank">
+            <img src="{{ sc.card_photo.url }}" alt="Uploaded Card" class="card-img-top">
+          </a>
+          <div class="card-body p-2 d-flex justify-content-between align-items-center">
+            <span class="small text-muted">{{ sc.uploaded_at|date:"d M Y, H:i" }}</span>
+            <form method="post" action="{% url 'delete_scanned_card' sc.pk %}" onsubmit="return confirm('Delete this uploaded card photo?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+  new QRCode(document.getElementById("cardQrCode"), {
+    text: "PAT-{{ labour.id|stringformat:'04d' }}",
+    width: 88,
+    height: 88,
+    correctLevel: QRCode.CorrectLevel.M
+  });
+</script>
+{% endblock %}

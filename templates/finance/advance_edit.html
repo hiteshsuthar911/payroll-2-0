@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Edit Advance - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Add &amp; View Advance</div>
+      <h2 class="page-title">Edit Advance: {{ advance.labour.full_name }}</h2>
+    </div>
+    <div class="col-auto ms-auto">
+      <a href="{% url 'advance_by_labour' %}" class="btn btn-outline-secondary">Back to Advances</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form|crispy }}
+      <button type="submit" class="btn btn-primary mt-2">
+        <i class="ti ti-device-floppy me-1"></i>Update Advance
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

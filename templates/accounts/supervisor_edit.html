@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Edit Supervisor - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal</div>
+      <h2 class="page-title">Edit Supervisor: {{ supervisor.get_full_name|default:supervisor.username }}</h2>
+    </div>
+    <div class="col-auto ms-auto">
+      <a href="{% url 'supervisor_list' %}" class="btn btn-outline-secondary">Back to Supervisors</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if supervisor.photo %}
+        <div class="mb-3">
+          <img src="{{ supervisor.photo.url }}" alt="{{ supervisor.username }}" class="avatar avatar-lg rounded">
+        </div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-md-4">{{ form.first_name|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.last_name|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.employee_code|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.username|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.phone|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.alternate_phone|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.email|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.aadhaar_number|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.joining_date|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.assigned_project|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.site_name|as_crispy_field }}</div>
+        <div class="col-md-4">{{ form.monthly_salary|as_crispy_field }}</div>
+        <div class="col-12">{{ form.address|as_crispy_field }}</div>
+        <div class="col-md-2">{{ form.pincode|as_crispy_field }}</div>
+        <div class="col-md-3">{{ form.state|as_crispy_field }}</div>
+        <div class="col-md-3">{{ form.district|as_crispy_field }}</div>
+        <div class="col-md-2">{{ form.taluka|as_crispy_field }}</div>
+        <div class="col-md-2">{{ form.city|as_crispy_field }}</div>
+        <div class="col-md-8">
+          {{ form.photo|as_crispy_field }}
+        </div>
+        <div class="col-md-4 pt-md-4">{{ form.is_active|as_crispy_field }}</div>
+      </div>
+      <button type="submit" class="btn btn-primary mt-3">
+        <i class="ti ti-device-floppy me-1"></i>Update Supervisor
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

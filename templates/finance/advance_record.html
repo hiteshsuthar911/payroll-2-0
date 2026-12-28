@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Record New Advance - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Add &amp; View Advance</div>
+      <h2 class="page-title">Record New Advance</h2>
+    </div>
+    <div class="col-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+      <span class="badge bg-orange-lt fs-6 p-2">Total Advances: ₹{{ total_advances }}</span>
+      <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="ti ti-printer me-1"></i>Print All Advances
+      </button>
+      <a href="{% url 'advance_by_labour' %}" class="btn btn-outline-primary">
+        <i class="ti ti-printer me-1"></i>View &amp; Print by Labour
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="d-none d-print-block mb-3 pb-2 border-bottom">
+  <h2 class="mb-0">Payroll 2.0 — All Recorded Advances</h2>
+  <div class="small text-muted">Total Advances: ₹{{ total_advances }}</div>
+</div>
+
+<div class="card d-print-none mb-4">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.labour.id_for_label }}">Select Labour:</label>
+        <div class="col-md-9">{{ form.labour }}</div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.amount.id_for_label }}">Amount (₹):</label>
+        <div class="col-md-9">{{ form.amount }}</div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.advance_date.id_for_label }}">Date:</label>
+        <div class="col-md-9">{{ form.advance_date }}</div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.paid_via.id_for_label }}">Payment Mode:</label>
+        <div class="col-md-9">{{ form.paid_via }}</div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.reference_number.id_for_label }}">UTR / Ref No:</label>
+        <div class="col-md-9">{{ form.reference_number }}</div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label" for="{{ form.notes.id_for_label }}">Note:</label>
+        <div class="col-md-9">{{ form.notes }}</div>
+      </div>
+      <button type="submit" class="btn btn-outline-dark">
+        <i class="ti ti-check me-1"></i>Record Advance
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Recent Advances</h3>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Labour</th>
+          <th>Payment Mode</th>
+          <th>UTR / Ref No</th>
+          <th>Note</th>
+          <th class="text-end">Amount</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in advances %}
+        <tr>
+          <td>{{ a.advance_date|date:"d M Y" }}</td>
+          <td class="fw-medium">{{ a.labour.full_name }}</td>
+          <td><span class="badge bg-azure-lt">{{ a.get_paid_via_display }}</span></td>
+          <td>{{ a.reference_number|default:"-" }}</td>
+          <td class="text-muted small">{{ a.notes|default:"-" }}</td>
+          <td class="text-end fw-medium">₹{{ a.amount }}</td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'advance_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'advance_delete' a.pk %}" onsubmit="return confirm('Delete this advance record?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No advances recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form input, form select').forEach(el => {
+    if (el.tagName === 'SELECT') el.classList.add('form-select');
+    else if (el.type !== 'hidden' && el.type !== 'submit') el.classList.add('form-control');
+  });
+</script>
+{% endblock %}

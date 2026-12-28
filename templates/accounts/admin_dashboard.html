@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="card border-0 text-white mb-4" style="background: linear-gradient(135deg, #714B67 0%, #4c2d44 100%);">
+  <div class="card-body p-4">
+    <div class="row align-items-center g-3">
+      <div class="col">
+        <div class="small text-uppercase opacity-75 fw-bold mb-1">Admin Portal &bull; {{ today|date:"l, d M Y" }}</div>
+        <h2 class="h1 mb-1 text-white">Executive Payroll &amp; Site Command Center</h2>
+        <div class="opacity-75 small">
+          Today's attendance: <strong>{{ present_today }} / {{ total_labour }}</strong> workers ({{ attendance_pct }}%) &bull; Active Projects: <strong>{{ active_projects }}</strong>
+        </div>
+      </div>
+      <div class="col-12 col-md-auto ms-auto d-print-none">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'labour_create' %}" class="btn btn-light fw-bold">
+            <i class="ti ti-user-plus me-1"></i>Add Labour
+          </a>
+          <a href="{% url 'bank_upi_transfers' %}" class="btn btn-outline-light">
+            <i class="ti ti-send me-1"></i>Transfer
+          </a>
+          <a href="{% url 'monthly_summary' %}?export=csv" class="btn btn-outline-light">
+            <i class="ti ti-download me-1"></i>Export Payroll CSV
+          </a>
+          <a href="{% url 'project_pnl' %}" class="btn btn-outline-light">
+            <i class="ti ti-chart-pie me-1"></i>Project P&amp;L
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'labour_list' %}" class="card card-link">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-blue-lt text-blue me-3"><i class="ti ti-users fs-2"></i></span>
+          <div>
+            <div class="subheader">Active Labour</div>
+            <div class="h2 mb-0">{{ total_labour }}</div>
+          </div>
+        </div>
+        <div class="progress progress-sm mb-1">
+          <div class="progress-bar bg-blue" style="width: {{ attendance_pct }}%"></div>
+        </div>
+        <div class="text-muted small">{{ present_today }} present today ({{ attendance_pct }}%)</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'monthly_summary' %}" class="card card-link">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-green-lt text-green me-3"><i class="ti ti-currency-rupee fs-2"></i></span>
+          <div>
+            <div class="subheader">Monthly Wages</div>
+            <div class="h2 mb-0">₹{{ totals.total_gross }}</div>
+          </div>
+        </div>
+        <div class="text-muted small">Paid: ₹{{ totals.total_paid }} &bull; Due: <strong class="text-danger">₹{{ totals.total_balance }}</strong></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'expense_list' %}" class="card card-link">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-purple-lt text-purple me-3"><i class="ti ti-receipt fs-2"></i></span>
+          <div>
+            <div class="subheader">Monthly Expenses</div>
+            <div class="h2 mb-0">₹{{ monthly_expenses }}</div>
+          </div>
+        </div>
+        <div class="text-muted small">Supervisors active: {{ total_supervisors }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <a href="{% url 'challan_list' %}" class="card card-link">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-orange-lt text-orange me-3"><i class="ti ti-building-skyscraper fs-2"></i></span>
+          <div>
+            <div class="subheader">Active Projects</div>
+            <div class="h2 mb-0">{{ active_projects }}</div>
+          </div>
+        </div>
+        <div class="text-muted small">Challans this month: ₹{{ monthly_challans }}</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row row-cards mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-chart-bar me-2 text-primary"></i>7-Day Attendance Trend</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="attendanceTrendChart" height="110"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-chart-donut me-2 text-primary"></i>Monthly Outflow Mix</h3>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="outflowMixChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">
+    <h3 class="card-title"><i class="ti ti-chart-pie me-2 text-primary"></i>Active Projects Profit &amp; Loss Snapshot</h3>
+    <div class="card-actions d-flex gap-2">
+      <a href="{% url 'project_pnl' %}?export=csv" class="btn btn-sm btn-outline-success"><i class="ti ti-download me-1"></i>CSV</a>
+      <a href="{% url 'project_pnl' %}" class="btn btn-sm btn-outline-primary">Full P&amp;L</a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Project / Site</th>
+          <th>Category</th>
+          <th class="text-end">Client Received</th>
+          <th class="text-end">Total Cost</th>
+          <th class="text-end">Net Profit / Loss</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ps in project_snapshots %}
+        <tr>
+          <td class="fw-bold">{{ ps.project.name }}</td>
+          <td><span class="badge bg-indigo-lt">{{ ps.project.get_project_type_display }}</span></td>
+          <td class="text-end text-success fw-medium">₹{{ ps.received }}</td>
+          <td class="text-end">₹{{ ps.cost }}</td>
+          <td class="text-end fw-bold {% if ps.profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+            ₹{{ ps.profit }}
+            {% if ps.profit >= 0 %}
+              <span class="badge bg-green-lt ms-1">Profit</span>
+            {% else %}
+              <span class="badge bg-red-lt ms-1">Loss</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted text-center py-4">No active projects yet. <a href="{% url 'project_list' %}">Create a project</a> to track site P&amp;L.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row row-cards">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-send me-2 text-primary"></i>Recent Transfers</h3>
+        <div class="card-actions">
+          <a href="{% url 'transfer_history' %}" class="btn btn-sm btn-outline-secondary">All</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead><tr><th>Labour</th><th>Mode</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            {% for t in recent_transfers %}
+            <tr>
+              <td class="fw-medium">{{ t.labour.full_name }}</td>
+              <td><span class="badge bg-azure-lt">{{ t.get_payment_method_display }}</span></td>
+              <td class="text-end fw-bold">₹{{ t.amount }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-4">No transfers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-cash me-2 text-primary"></i>Recent Advances</h3>
+        <div class="card-actions">
+          <a href="{% url 'advance_by_labour' %}" class="btn btn-sm btn-outline-secondary">All</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead><tr><th>Labour</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            {% for a in recent_advances %}
+            <tr>
+              <td class="fw-medium">{{ a.labour.full_name }}</td>
+              <td class="small text-muted">{{ a.advance_date|date:"d M" }}</td>
+              <td class="text-end fw-bold">₹{{ a.amount }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-4">No advances yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-progress-check me-2 text-primary"></i>Latest Work Status</h3>
+        <div class="card-actions">
+          <a href="{% url 'work_progress_list' %}" class="btn btn-sm btn-outline-secondary">All</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead><tr><th>Task</th><th>Site</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for wp in recent_progress %}
+            <tr>
+              <td class="fw-medium">{{ wp.task_name }}</td>
+              <td class="small text-muted">{{ wp.project.name }}</td>
+              <td>
+                {% if wp.status == 'COMPLETED' %}
+                  <span class="badge bg-green-lt">Done</span>
+                {% elif wp.status == 'ONGOING' %}
+                  <span class="badge bg-blue-lt">Ongoing</span>
+                {% else %}
+                  <span class="badge bg-yellow-lt">Pending</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-4">No work status yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const attCtx = document.getElementById('attendanceTrendChart');
+  if (attCtx) {
+    new Chart(attCtx, {
+      type: 'bar',
+      data: {
+        labels: {{ chart_labels_json|safe }},
+        datasets: [
+          { label: 'Present / Half', data: {{ chart_present_json|safe }}, backgroundColor: '#2563eb', borderRadius: 6 },
+          { label: 'Absent', data: {{ chart_absent_json|safe }}, backgroundColor: '#ef4444', borderRadius: 6 }
+        ]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+
+  const mixCtx = document.getElementById('outflowMixChart');
+  if (mixCtx) {
+    new Chart(mixCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Gross Wages', 'Expenses', 'Challans'],
+        datasets: [{
+          data: [{{ totals.total_gross|default:0 }}, {{ monthly_expenses|default:0 }}, {{ monthly_challans|default:0 }}],
+          backgroundColor: ['#2563eb', '#9333ea', '#f59e0b']
+        }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+</script>
+{% endblock %}

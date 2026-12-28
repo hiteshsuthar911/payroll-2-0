@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Work Status &amp; Progress - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">{% if user.is_admin_role %}Admin Portal{% else %}Supervisor Portal{% endif %} &bull; Projects &amp; P&amp;L</div>
+      <h2 class="page-title"><i class="ti ti-progress-check me-2 text-primary"></i>Work Status &amp; Daily Progress</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#addTaskCollapse">
+        <i class="ti ti-plus me-1"></i>Add Work Status
+      </button>
+      <a href="?project={{ project_id }}&from_date={{ from_date }}&to_date={{ to_date }}&status={{ status_filter }}&q={{ q }}&export=csv" class="btn btn-outline-success">
+        <i class="ti ti-download me-1"></i>Export CSV
+      </a>
+      <button type="button" class="btn btn-outline-indigo" id="toggleGalleryBtn">
+        <i class="ti ti-photo me-1"></i>Gallery
+      </button>
+      <a href="{% url 'project_plan_list' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-map me-1"></i>Site Plans
+      </a>
+      <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="ti ti-printer me-1"></i>Print
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-3">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Total Tasks</div>
+      <div class="h2 mb-0">{{ total_tasks }}</div>
+      <div class="text-muted small">Pending: {{ pending_count }}</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Ongoing</div>
+      <div class="h2 mb-0 text-primary">{{ ongoing_count }}</div>
+      <div class="text-muted small">Active site work</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Completed</div>
+      <div class="h2 mb-0 text-success">{{ completed_count }}</div>
+      <div class="text-muted small">100% finished</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card"><div class="card-body">
+      <div class="subheader">Cement Used</div>
+      <div class="h2 mb-0">{{ total_cement }} <span class="fs-5 text-muted fw-normal">Bags</span></div>
+      <div class="text-muted small">Filtered entries</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="collapse {% if form.errors %}show{% endif %} d-print-none mb-4" id="addTaskCollapse">
+  <div class="card border-primary">
+    <div class="card-header">
+      <h3 class="card-title"><i class="ti ti-clipboard-plus me-2"></i>Log Detailed Work Status</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-3">{{ form.work_date|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.task_category|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.task_name|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.step_name|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.project|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.wing|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.floor|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.flat_or_unit|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.location|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.skilled_workers|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.unskilled_workers|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.cement_bags|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.status|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.completion_percent|as_crispy_field }}</div>
+          <div class="col-md-2">{{ form.completed_date|as_crispy_field }}</div>
+          <div class="col-md-6">{{ form.task_details|as_crispy_field }}</div>
+          <div class="col-md-6">{{ form.url_link|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.file1|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.file2|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.file3|as_crispy_field }}</div>
+          <div class="col-md-3">{{ form.file4|as_crispy_field }}</div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-2">
+          <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#addTaskCollapse">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="ti ti-check me-1"></i>Save Work Status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Building / Project</label>
+        <select name="project" class="form-select">
+          <option value="">All Projects</option>
+          {% for p in projects %}
+            <option value="{{ p.id }}" {% if project_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">From Date</label>
+        <input type="date" name="from_date" value="{{ from_date }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">To Date</label>
+        <input type="date" name="to_date" value="{{ to_date }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Task, wing, flat, project...">
+      </div>
+      <div class="col-12 d-flex gap-2 mt-2">
+        <button type="submit" class="btn btn-outline-primary"><i class="ti ti-filter me-1"></i>Apply Filters</button>
+        <a href="{% url 'work_progress_list' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="gallerySection" class="d-none mb-4">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="ti ti-photo me-2"></i>Site Photo Gallery</h3>
+    </div>
+    <div class="card-body">
+      <div class="row row-cards">
+        {% for wp in progress_items %}
+          {% if wp.file1 %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="card">
+              <a href="{{ wp.file1.url }}" target="_blank"><img src="{{ wp.file1.url }}" class="card-img-top" style="height:150px;object-fit:cover;"></a>
+              <div class="card-body p-2 small">
+                <div class="fw-bold">{{ wp.task_name }}</div>
+                <div class="text-muted">{{ wp.project.name }} {% if wp.flat_or_unit %}({{ wp.flat_or_unit }}){% endif %}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% if wp.file2 %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="card">
+              <a href="{{ wp.file2.url }}" target="_blank"><img src="{{ wp.file2.url }}" class="card-img-top" style="height:150px;object-fit:cover;"></a>
+              <div class="card-body p-2 small">
+                <div class="fw-bold">{{ wp.task_name }}</div>
+                <div class="text-muted">{{ wp.project.name }} {% if wp.flat_or_unit %}({{ wp.flat_or_unit }}){% endif %}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% if wp.file3 %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="card">
+              <a href="{{ wp.file3.url }}" target="_blank"><img src="{{ wp.file3.url }}" class="card-img-top" style="height:150px;object-fit:cover;"></a>
+              <div class="card-body p-2 small">
+                <div class="fw-bold">{{ wp.task_name }}</div>
+                <div class="text-muted">{{ wp.project.name }} {% if wp.flat_or_unit %}({{ wp.flat_or_unit }}){% endif %}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% if wp.file4 %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="card">
+              <a href="{{ wp.file4.url }}" target="_blank"><img src="{{ wp.file4.url }}" class="card-img-top" style="height:150px;object-fit:cover;"></a>
+              <div class="card-body p-2 small">
+                <div class="fw-bold">{{ wp.task_name }}</div>
+                <div class="text-muted">{{ wp.project.name }} {% if wp.flat_or_unit %}({{ wp.flat_or_unit }}){% endif %}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table table-striped">
+      <thead>
+        <tr>
+          <th class="w-1 d-print-none"><input type="checkbox" class="form-check-input" id="selectAllTasks"></th>
+          <th>Task &amp; Step</th>
+          <th>Building / Wing / Floor / Flat</th>
+          <th>Skilled / Unskilled / Cement</th>
+          <th>Status</th>
+          <th>Dates</th>
+          <th>Photos</th>
+          <th>Entry By</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for wp in progress_items %}
+        <tr>
+          <td class="d-print-none"><input type="checkbox" name="selected_ids" value="{{ wp.pk }}" form="bulkStatusForm" class="form-check-input task-check"></td>
+          <td>
+            <div class="fw-bold">{{ wp.task_name }}</div>
+            <div class="small text-primary">{{ wp.step_name|default:"-" }}</div>
+            {% if wp.task_details %}<div class="small text-muted">{{ wp.task_details }}</div>{% endif %}
+          </td>
+          <td>
+            <div class="fw-medium">{{ wp.project.name }}</div>
+            <div class="small text-muted">
+              {% if wp.wing %}{{ wp.wing }} &bull; {% endif %}
+              Floor: {{ wp.floor|default:"-" }} &bull; Flat: {{ wp.flat_or_unit|default:"-" }}
+            </div>
+          </td>
+          <td class="small">
+            <div>Skilled: <strong>{{ wp.skilled_workers }}</strong> | Unskilled: <strong>{{ wp.unskilled_workers }}</strong></div>
+            <div>Cement: <strong>{{ wp.cement_bags }}</strong> bags</div>
+          </td>
+          <td>
+            {% if wp.status == 'COMPLETED' %}
+              <span class="badge bg-green-lt">Completed</span>
+            {% elif wp.status == 'ONGOING' %}
+              <span class="badge bg-blue-lt">Ongoing</span>
+            {% else %}
+              <span class="badge bg-yellow-lt">Pending</span>
+            {% endif %}
+            <div class="small text-muted mt-1">{{ wp.completion_percent }}%</div>
+          </td>
+          <td class="small text-nowrap">
+            <div>Entry: {{ wp.work_date|date:"d-m-Y" }}</div>
+            {% if wp.completed_date %}<div class="text-success">Done: {{ wp.completed_date|date:"d-m-Y" }}</div>{% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              {% if wp.file1 %}<a href="{{ wp.file1.url }}" target="_blank" class="badge bg-azure-lt text-decoration-none"><i class="ti ti-photo"></i> 1</a>{% endif %}
+              {% if wp.file2 %}<a href="{{ wp.file2.url }}" target="_blank" class="badge bg-azure-lt text-decoration-none"><i class="ti ti-photo"></i> 2</a>{% endif %}
+              {% if wp.file3 %}<a href="{{ wp.file3.url }}" target="_blank" class="badge bg-azure-lt text-decoration-none"><i class="ti ti-photo"></i> 3</a>{% endif %}
+              {% if wp.file4 %}<a href="{{ wp.file4.url }}" target="_blank" class="badge bg-azure-lt text-decoration-none"><i class="ti ti-photo"></i> 4</a>{% endif %}
+            </div>
+          </td>
+          <td class="small">{{ wp.logged_by.username|default:"-" }}</td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'work_progress_edit' wp.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'work_progress_delete' wp.pk %}" onsubmit="return confirm('Delete this task?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No work status entries found. Click "Add Work Status" to log progress.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer d-print-none">
+    <form id="bulkStatusForm" method="post" class="d-flex flex-wrap align-items-center gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="action_type" value="bulk_status">
+      <span class="small fw-bold text-muted">Bulk Update Status:</span>
+      <select name="bulk_status" class="form-select form-select-sm w-auto">
+        <option value="COMPLETED">Completed</option>
+        <option value="ONGOING">Ongoing</option>
+        <option value="PENDING">Pending</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary">Update Selected</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const selectAll = document.getElementById('selectAllTasks');
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      document.querySelectorAll('.task-check').forEach(c => c.checked = selectAll.checked);
+    });
+  }
+  const toggleGal = document.getElementById('toggleGalleryBtn');
+  const galSec = document.getElementById('gallerySection');
+  if (toggleGal && galSec) {
+    toggleGal.addEventListener('click', () => galSec.classList.toggle('d-none'));
+  }
+</script>
+{% endblock %}

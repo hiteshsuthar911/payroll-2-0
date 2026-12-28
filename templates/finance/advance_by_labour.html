@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}View &amp; Print Advances by Labour - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Add &amp; View Advance</div>
+      <h2 class="page-title">View &amp; Print Advances by Labour</h2>
+    </div>
+  </div>
+</div>
+
+<div class="card d-print-none mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-1">View Advances for</label>
+        <select name="labour" class="form-select" onchange="this.form.submit()">
+          <option value="">-- All Labours --</option>
+          {% for l in labours %}
+            <option value="{{ l.id }}" {% if labour_id == l.id|stringformat:"s" %}selected{% endif %}>
+              {{ l.full_name }} ({{ l.trade_role }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Month (Optional)</label>
+        <input type="month" name="month" value="{{ month_str }}" class="form-control" onchange="this.form.submit()">
+      </div>
+      <div class="col-12 col-md-auto d-flex flex-wrap gap-2 ms-md-auto">
+        <a href="{% url 'advance_by_labour' %}" class="btn btn-outline-secondary">Reset</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-dark">
+          <i class="ti ti-printer me-1"></i>Print Labour Advance
+        </button>
+        <a href="{% url 'advance_by_labour' %}{% if month_str %}?month={{ month_str }}{% endif %}" onclick="setTimeout(() => window.print(), 100);" class="btn btn-outline-dark">
+          <i class="ti ti-printer me-1"></i>Print All Advances
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="d-none d-print-block mb-3 pb-2 border-bottom">
+  <div class="d-flex justify-content-between align-items-center">
+    <div>
+      <h2 class="mb-0">Payroll 2.0 — Labour Advance Statement</h2>
+      <div class="small text-muted">{% if selected_labour %}Worker: {{ selected_labour.full_name }} ({{ selected_labour.phone }}){% else %}All Registered Workers{% endif %}{% if month_str %} &bull; Month: {{ month_str }}{% endif %}</div>
+    </div>
+    <div class="text-end fw-bold fs-4">Total: ₹{{ total_advances }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title mb-0">
+        Advance Statement{% if selected_labour %}: {{ selected_labour.full_name }} ({{ selected_labour.phone }}){% endif %}
+      </h3>
+    </div>
+    <div class="card-actions">
+      <span class="badge bg-orange-lt fs-6 p-2">Total: ₹{{ total_advances }}</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Labour</th>
+          <th>Payment Mode</th>
+          <th>UTR / Ref No</th>
+          <th>Note</th>
+          <th class="text-end">Amount</th>
+          <th class="d-print-none">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in advances %}
+        <tr>
+          <td>{{ a.advance_date|date:"d M Y" }}</td>
+          <td class="fw-medium">{{ a.labour.full_name }}</td>
+          <td><span class="badge bg-azure-lt">{{ a.get_paid_via_display }}</span></td>
+          <td>{{ a.reference_number|default:"-" }}</td>
+          <td class="text-muted small">{{ a.notes|default:"-" }}</td>
+          <td class="text-end fw-medium">₹{{ a.amount }}</td>
+          <td class="d-print-none">
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'advance_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'advance_delete' a.pk %}" onsubmit="return confirm('Delete this advance record?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No advance records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

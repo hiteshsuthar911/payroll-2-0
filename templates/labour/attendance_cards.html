@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Create Workman's Attendance Card - Payroll 2.0{% endblock %}
+
+{% block content %}
+<style>
+  @media print {
+    .print-details-only .card-chrome,
+    .print-details-only .card-label,
+    .print-details-only .card-grid-section,
+    .print-details-only .card-title-header {
+      visibility: hidden !important;
+    }
+    .print-details-only {
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
+    .print-details-only .border,
+    .print-details-only .border-dark,
+    .print-details-only .border-bottom,
+    .print-details-only .border-end {
+      border-color: transparent !important;
+    }
+  }
+</style>
+
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal &bull; Labour</div>
+      <h2 class="page-title"><i class="ti ti-id-badge-2 me-2 text-primary"></i>Create Workman's Attendance Card</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap gap-2">
+      <button type="button" id="printDetailsOnlyBtn" class="btn btn-primary">
+        <i class="ti ti-printer me-1"></i>Print Details Only (Pre-Printed Card)
+      </button>
+      <button type="button" id="printFullCardBtn" class="btn btn-outline-dark">
+        <i class="ti ti-file-text me-1"></i>Print Full Pink Card
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="row row-cards">
+  <div class="col-lg-4 d-print-none">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Card Details (No System Save for Unregistered)</h3>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Select Registered Labour (Optional)</label>
+          <select id="regLabourSelect" class="form-select">
+            <option value="">-- Manual Entry (Not Registered / Pending Approval) --</option>
+            {% for l in labours %}
+              <option value="{{ l.id }}">PAT-{{ l.id|stringformat:"04d" }} — {{ l.full_name|upper }} ({{ l.trade_role }})</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">Leave blank to enter an unapproved/temporary worker for printing only.</div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label">Card No.</label>
+            <input type="text" id="inCardNo" class="form-control text-uppercase" value="TEMP-01" placeholder="e.g. PAT-0001">
+          </div>
+          <div class="col-6">
+            <label class="form-label">Category</label>
+            <select id="inCategory" class="form-select">
+              <option value="Mistry">Mistry</option>
+              <option value="Helper">Helper</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Worker Name *</label>
+          <input type="text" id="inName" class="form-control text-uppercase" placeholder="Enter worker full name">
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label">Phone</label>
+            <input type="text" id="inPhone" class="form-control" placeholder="+91 9876543210">
+          </div>
+          <div class="col-6">
+            <label class="form-label">Month</label>
+            <input type="month" id="inMonth" class="form-control" value="{{ month_str }}">
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Name of Factory / Site</label>
+          <input type="text" id="inFactory" class="form-control" value="Payroll 2.0 / Site">
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">12 Hr Wage (₹)</label>
+            <input type="number" id="inWage12" class="form-control" placeholder="e.g. 1650" min="0" step="0.01">
+          </div>
+          <div class="col-6">
+            <label class="form-label">8 Hr Wage (₹)</label>
+            <input type="number" id="inWage8" class="form-control" placeholder="Auto" min="0" step="0.01">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div id="printableCardWrap" class="mx-auto" style="max-width: 920px; background-color: #f9d5e5; color: #111; border: 2px solid #111; padding: 14px;">
+      <div class="row g-0 border border-dark mb-3">
+        <div class="col-md-6 p-3 border-end border-dark small card-chrome">
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Total Days</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Present Days</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex mb-1">
+            <span class="text-nowrap me-2">Rate Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span>
+            <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2">&nbsp;&nbsp;&nbsp;</span>
+          </div>
+          <div class="d-flex mb-1">
+            <span class="text-nowrap me-2">Total Amt. Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span>
+            <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2">&nbsp;&nbsp;&nbsp;</span>
+          </div>
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Advance Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Deduction Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Total Ded. Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex mb-1">
+            <span class="text-nowrap me-2">Bal. Payable Rs.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span>
+            <span class="text-nowrap mx-2">P.</span><span class="border-bottom border-dark px-2">&nbsp;&nbsp;&nbsp;</span>
+          </div>
+          <div class="d-flex mb-1"><span class="text-nowrap me-2">Paid Date</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+          <div class="d-flex"><span class="text-nowrap me-2">Sign.</span><span class="flex-fill border-bottom border-dark px-2">&nbsp;</span></div>
+        </div>
+
+        <div class="col-md-6 p-3 small">
+          <div class="d-flex justify-content-between align-items-start mb-3 card-title-header">
+            <div class="text-center flex-fill fw-bold fs-4 lh-sm">
+              WORKMAN'S<br>ATTENDANCE<br>CARD
+            </div>
+            <div class="bg-white p-1 border border-dark text-center ms-2">
+              <div id="previewQrCode"></div>
+              <div class="fw-bold" id="qrCaption" style="font-size: 9px;">TEMP-01</div>
+            </div>
+          </div>
+          <div class="d-flex mb-2"><span class="text-nowrap me-2 card-label">Name of the Factory</span><span id="outFactory" class="flex-fill border-bottom border-dark px-2 fw-bold">Payroll 2.0 / Site</span></div>
+          <div class="d-flex mb-2"><span class="text-nowrap me-2 card-label">Card No.</span><span id="outCardNo" class="flex-fill border-bottom border-dark px-2 fw-bold">TEMP-01</span></div>
+          <div class="d-flex mb-2"><span class="text-nowrap me-2 card-label">Name</span><span id="outName" class="flex-fill border-bottom border-dark px-2 fw-bold">-</span></div>
+          <div class="d-flex mb-2">
+            <span class="text-nowrap me-2 card-label">Category</span><span id="outCategory" class="flex-fill border-bottom border-dark px-2 fw-bold">Mistry</span>
+            <span class="text-nowrap mx-2 card-label">Ph.</span><span id="outPhone" class="border-bottom border-dark px-2 fw-bold">-</span>
+          </div>
+          <div class="d-flex mb-2"><span class="text-nowrap me-2 card-label">For the month of</span><span id="outMonth" class="flex-fill border-bottom border-dark px-2 fw-bold">{{ month_name }} {{ year }}</span></div>
+          <div class="d-flex"><span class="text-nowrap me-2 card-label">Wages at the rate of Rs.</span><span id="outWages" class="flex-fill border-bottom border-dark px-2 fw-bold">-</span></div>
+        </div>
+      </div>
+
+      <div class="row g-2 card-grid-section">
+        <div class="col-md-6">
+          <table class="table table-sm table-bordered border-dark mb-0 text-center small" style="background-color: #f9d5e5;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Present / Absent</th>
+                <th>Advance</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in left_days %}
+              <tr><td class="fw-bold">{{ d }}</td><td></td><td></td><td></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="col-md-6">
+          <table class="table table-sm table-bordered border-dark mb-0 text-center small" style="background-color: #f9d5e5;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Present / Absent</th>
+                <th>Advance</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in right_days %}
+              <tr><td class="fw-bold">{{ d }}</td><td></td><td></td><td></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+  const LABOUR_LIST = {{ labour_json|safe }};
+  const labourMap = {};
+  LABOUR_LIST.forEach(l => { labourMap[String(l.id)] = l; });
+
+  const regSel = document.getElementById('regLabourSelect');
+  const inCardNo = document.getElementById('inCardNo');
+  const inName = document.getElementById('inName');
+  const inCategory = document.getElementById('inCategory');
+  const inPhone = document.getElementById('inPhone');
+  const inMonth = document.getElementById('inMonth');
+  const inFactory = document.getElementById('inFactory');
+  const inWage12 = document.getElementById('inWage12');
+  const inWage8 = document.getElementById('inWage8');
+  const qrEl = document.getElementById('previewQrCode');
+
+  function formatMonthLabel(ym) {
+    if (!ym || !ym.includes('-')) return ym;
+    const [y, m] = ym.split('-').map(Number);
+    const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return (names[m - 1] || '') + ' ' + y;
+  }
+
+  function syncPreview() {
+    const cardNo = (inCardNo.value || 'TEMP-01').trim().toUpperCase();
+    document.getElementById('outFactory').textContent = inFactory.value || '-';
+    document.getElementById('outCardNo').textContent = cardNo;
+    document.getElementById('qrCaption').textContent = cardNo;
+    document.getElementById('outName').textContent = (inName.value || '-').toUpperCase();
+    document.getElementById('outCategory').textContent = inCategory.value;
+    document.getElementById('outPhone').textContent = inPhone.value || '-';
+    document.getElementById('outMonth').textContent = formatMonthLabel(inMonth.value);
+
+    const w8 = inWage8.value ? '₹' + inWage8.value + ' (8h)' : '';
+    const w12 = inWage12.value ? '₹' + inWage12.value + ' (12h)' : '';
+    document.getElementById('outWages').textContent = [w8, w12].filter(Boolean).join(' / ') || '-';
+
+    qrEl.innerHTML = '';
+    new QRCode(qrEl, { text: cardNo, width: 72, height: 72, correctLevel: QRCode.CorrectLevel.M });
+  }
+
+  regSel.addEventListener('change', () => {
+    const item = labourMap[regSel.value];
+    if (item) {
+      inCardNo.value = item.card_no;
+      inName.value = item.name;
+      inCategory.value = item.category;
+      inPhone.value = item.phone === '-' ? '' : item.phone;
+      inWage12.value = item.wage_12h;
+      inWage8.value = item.wage_8h;
+    } else {
+      inCardNo.value = 'TEMP-01';
+      inName.value = '';
+      inPhone.value = '';
+      inWage12.value = '';
+      inWage8.value = '';
+    }
+    syncPreview();
+  });
+
+  inWage12.addEventListener('input', () => {
+    const v = parseFloat(inWage12.value);
+    inWage8.value = !isNaN(v) ? (v * 8 / 12).toFixed(2) : '';
+    syncPreview();
+  });
+
+  [inCardNo, inName, inCategory, inPhone, inMonth, inFactory, inWage8].forEach(el => {
+    el.addEventListener('input', syncPreview);
+    el.addEventListener('change', syncPreview);
+  });
+
+  const wrap = document.getElementById('printableCardWrap');
+  document.getElementById('printDetailsOnlyBtn').addEventListener('click', () => {
+    wrap.classList.add('print-details-only');
+    window.print();
+    setTimeout(() => wrap.classList.remove('print-details-only'), 500);
+  });
+  document.getElementById('printFullCardBtn').addEventListener('click', () => {
+    wrap.classList.remove('print-details-only');
+    window.print();
+  });
+
+  syncPreview();
+</script>
+{% endblock %}

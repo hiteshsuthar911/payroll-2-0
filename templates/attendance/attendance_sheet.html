@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Sheet - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Supervisor Portal</div>
+      <h2 class="page-title">Attendance Sheet — {{ month_name }} {{ year }}</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+      <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+        <input type="month" name="month_year" value="{{ month_str }}" class="form-control w-auto" onchange="this.form.submit()">
+        <button type="submit" class="btn btn-primary">View</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Labour</th>
+          {% for d in day_headers %}
+            <th class="text-center">
+              <div>{{ d.num }}</div>
+              <div class="small text-muted fw-normal">{{ d.weekday }}</div>
+            </th>
+          {% endfor %}
+          <th class="text-center text-nowrap">Full (8h)</th>
+          <th class="text-center text-nowrap">Half (4h)</th>
+          <th class="text-center text-nowrap">1.5D (12h)</th>
+          <th class="text-center text-nowrap">Equiv. Days</th>
+          <th class="text-center text-nowrap">Total Hrs</th>
+          <th class="text-end text-nowrap">Gross (₹)</th>
+          <th class="text-center d-print-none">Print</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sheet_rows %}
+        <tr>
+          <td class="fw-medium text-nowrap">{{ row.labour.full_name|upper }}</td>
+          {% for code in row.day_cells %}
+            <td class="text-center">
+              {% if code == 'P' %}
+                <span class="text-success fw-bold">P</span>
+              {% elif code == 'H' %}
+                <span class="text-warning fw-bold">H</span>
+              {% elif code == '1.5' %}
+                <span class="text-info fw-bold">1.5</span>
+              {% elif code == 'A' %}
+                <span class="text-danger fw-bold">A</span>
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td class="text-center fw-bold">{{ row.full_count }}</td>
+          <td class="text-center fw-bold">{{ row.half_count }}</td>
+          <td class="text-center fw-bold">{{ row.one_half_count }}</td>
+          <td class="text-center fw-bold">{{ row.total_days }}</td>
+          <td class="text-center fw-bold">{{ row.total_hours }}</td>
+          <td class="text-end fw-bold text-nowrap">₹{{ row.total_wage }}</td>
+          <td class="text-center d-print-none">
+            <a href="{% url 'workman_attendance_card' row.labour.id %}?month_year={{ month_str }}" class="btn btn-sm btn-outline-dark">
+              <i class="ti ti-file-text me-1"></i>Print
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="40" class="text-center text-muted py-4">No active labour found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

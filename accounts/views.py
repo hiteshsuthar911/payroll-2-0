@@ -1,0 +1,577 @@
+import json
+import urllib.parse
+import urllib.request
+from datetime import timedelta
+from decimal import Decimal
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.db.models import Count, Q, Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from attendance.models import Attendance
+from finance.models import Challan, Expense
+from labour.models import Labour
+from payroll.models import WageTransfer
+from payroll.services import get_monthly_wage_summary
+from projects.models import Project, WorkProgress
+
+from .decorators import admin_required, superadmin_required, supervisor_required
+from .forms import (
+    AdminCreationForm,
+    AdminUpdateForm,
+    ForcePasswordChangeForm,
+    ForgotPasswordForm,
+    SupervisorCreationForm,
+    SupervisorUpdateForm,
+)
+from .models import PasswordResetRequest, User, generate_temp_password
+
+
+class PortalLoginView(LoginView):
+    template_name = 'accounts/login.html'
+    redirect_authenticated_user = True
+
+    def get_success_url(self):
+        if getattr(self.request.user, 'must_change_password', False):
+            return reverse('force_password_change')
+        return reverse('odoo_apps')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        portal = self.request.GET.get('portal', '')
+        if portal not in ('admin', 'supervisor'):
+            next_url = self.request.GET.get('next', '')
+            if 'supervisor' in next_url:
+                portal = 'supervisor'
+            elif 'admin' in next_url:
+                portal = 'admin'
+        ctx['portal'] = portal
+        return ctx
+
+
+def home_portal(request):
+    if request.user.is_authenticated:
+        return redirect('portal_redirect')
+    return render(request, 'accounts/home.html')
+
+
+@login_required
+def portal_redirect(request):
+    return redirect('odoo_apps')
+
+
+@login_required
+def force_password_change(request):
+    if request.method == 'POST':
+        form = ForcePasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            user.must_change_password = False
+            user.save(update_fields=['must_change_password'])
+            update_session_auth_hash(request, user)
+            messages.success(request, 'Your new password has been set successfully.')
+            return redirect('odoo_apps')
+    else:
+        form = ForcePasswordChangeForm(request.user)
+    return render(request, 'accounts/force_password_change.html', {'form': form})
+
+
+def forgot_password_request(request):
+    if request.method == 'POST':
+        form = ForgotPasswordForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username'].strip()
+            note = form.cleaned_data.get('note', '').strip()
+            target_user = User.objects.filter(username__iexact=username).first()
+            if not target_user:
+                messages.error(request, f'No account found with username "{username}".')
+            elif target_user.is_superadmin_role:
+                messages.error(request, 'Superadmin password cannot be reset via this form.')
+            else:
+                existing = PasswordResetRequest.objects.filter(
+                    user=target_user, status=PasswordResetRequest.STATUS_PENDING
+                ).first()
+                if existing:
+                    if note:
+                        existing.note = note
+                        existing.save(update_fields=['note'])
+                    messages.info(request, f'A password reset request for "{target_user.username}" is already pending approval.')
+                else:
+                    PasswordResetRequest.objects.create(user=target_user, note=note)
+                    approver = 'Superadmin' if target_user.is_admin_role else 'Admin'
+                    messages.success(
+                        request,
+                        f'Password reset request submitted for "{target_user.username}". Your {approver} will approve it and share your new temporary password.',
+                    )
+                return redirect('login')
+    else:
+        form = ForgotPasswordForm()
+    return render(request, 'accounts/forgot_password.html', {'form': form})
+
+
+@login_required
+def odoo_apps(request):
+    return render(request, 'accounts/odoo_apps.html')
+
+
+@admin_required
+def admin_dashboard(request):
+    today = timezone.localdate()
+    total_labour = Labour.objects.filter(is_active=True).count()
+    total_supervisors = User.objects.filter(role=User.ROLE_SUPERVISOR, is_active=True).count()
+
+    today_attendance = Attendance.objects.filter(date=today)
+    present_today = today_attendance.filter(status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_HALF]).count()
+
+    summary_rows, totals = get_monthly_wage_summary(today.month, today.year)
+    monthly_expenses = (
+        Expense.objects.filter(expense_date__month=today.month, expense_date__year=today.year)
+        .aggregate(total=Sum('amount'))['total']
+        or Decimal('0.00')
+    )
+    pending_challans = Challan.objects.filter(status=Challan.STATUS_PENDING).count()
+    active_projects = Project.objects.filter(status=Project.STATUS_ACTIVE).count()
+    monthly_challans = (
+        Challan.objects.filter(challan_date__month=today.month, challan_date__year=today.year)
+        .aggregate(total=Sum('amount'))['total']
+        or Decimal('0.00')
+    )
+    from finance.models import Advance
+    from projects.models import ClientPayment
+
+    recent_transfers = WageTransfer.objects.select_related('labour')[:5]
+    recent_expenses = Expense.objects.select_related('project')[:5]
+    recent_advances = Advance.objects.select_related('labour')[:5]
+    recent_progress = WorkProgress.objects.select_related('project')[:5]
+
+    project_snapshots = []
+    for p in Project.objects.filter(status=Project.STATUS_ACTIVE)[:5]:
+        rec = ClientPayment.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        l_cost = sum((a.wage_earned for a in Attendance.objects.filter(project=p).select_related('labour')), Decimal('0.00'))
+        c_cost = Challan.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        e_cost = Expense.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        t_cost = l_cost + c_cost + e_cost
+        project_snapshots.append({
+            'project': p,
+            'received': rec,
+            'cost': t_cost,
+            'profit': rec - t_cost,
+        })
+
+    chart_labels = []
+    chart_present = []
+    chart_absent = []
+    for offset in range(6, -1, -1):
+        d = today - timedelta(days=offset)
+        day_qs = Attendance.objects.filter(date=d)
+        chart_labels.append(d.strftime('%d %b'))
+        chart_present.append(day_qs.filter(status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_HALF, Attendance.STATUS_ONE_HALF]).count())
+        chart_absent.append(day_qs.filter(status=Attendance.STATUS_ABSENT).count())
+
+    attendance_pct = int((present_today / total_labour) * 100) if total_labour else 0
+
+    return render(request, 'accounts/admin_dashboard.html', {
+        'today': today,
+        'total_labour': total_labour,
+        'total_supervisors': total_supervisors,
+        'present_today': present_today,
+        'attendance_pct': attendance_pct,
+        'totals': totals,
+        'monthly_expenses': monthly_expenses,
+        'monthly_challans': monthly_challans,
+        'pending_challans': pending_challans,
+        'active_projects': active_projects,
+        'recent_transfers': recent_transfers,
+        'recent_expenses': recent_expenses,
+        'recent_advances': recent_advances,
+        'recent_progress': recent_progress,
+        'project_snapshots': project_snapshots,
+        'chart_labels_json': json.dumps(chart_labels),
+        'chart_present_json': json.dumps(chart_present),
+        'chart_absent_json': json.dumps(chart_absent),
+    })
+
+
+@supervisor_required
+def supervisor_dashboard(request):
+    today = timezone.localdate()
+    labours = Labour.objects.filter(is_active=True)
+    if request.user.assigned_labours.exists():
+        labours = labours.filter(assigned_supervisor=request.user)
+
+    total_labour = labours.count()
+    today_att = Attendance.objects.filter(date=today, labour__in=labours)
+    present_count = today_att.filter(status=Attendance.STATUS_PRESENT).count()
+    half_count = today_att.filter(status=Attendance.STATUS_HALF).count()
+    absent_count = today_att.filter(status=Attendance.STATUS_ABSENT).count()
+    unmarked_count = max(0, total_labour - today_att.count())
+
+    _, totals = get_monthly_wage_summary(
+        today.month,
+        today.year,
+        supervisor=request.user if request.user.assigned_labours.exists() else None,
+    )
+
+    return render(request, 'accounts/supervisor_dashboard.html', {
+        'today': today,
+        'total_labour': total_labour,
+        'present_count': present_count,
+        'half_count': half_count,
+        'absent_count': absent_count,
+        'unmarked_count': unmarked_count,
+        'totals': totals,
+    })
+
+
+@admin_required
+def supervisor_list(request):
+    if request.method == 'POST':
+        form = SupervisorCreationForm(request.POST, request.FILES)
+        if form.is_valid():
+            supervisor = form.save()
+            request.session['last_generated_credential'] = {
+                'role': 'Supervisor',
+                'username': supervisor.username,
+                'password': supervisor.generated_temp_password,
+            }
+            messages.success(
+                request,
+                f'Supervisor "{supervisor.username}" created with temporary password: {supervisor.generated_temp_password}',
+            )
+            return redirect('supervisor_list')
+    else:
+        form = SupervisorCreationForm()
+
+    q = request.GET.get('q', '').strip()
+    status = request.GET.get('status', 'all')
+    supervisors = (
+        User.objects.filter(role=User.ROLE_SUPERVISOR)
+        .select_related('assigned_project')
+        .annotate(labour_count=Count('assigned_labours'))
+        .order_by('-date_joined')
+    )
+
+    if status == 'active':
+        supervisors = supervisors.filter(is_active=True)
+    elif status == 'inactive':
+        supervisors = supervisors.filter(is_active=False)
+
+    if q:
+        supervisors = supervisors.filter(
+            Q(username__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(phone__icontains=q)
+            | Q(employee_code__icontains=q)
+            | Q(site_name__icontains=q)
+        )
+
+    all_sups = User.objects.filter(role=User.ROLE_SUPERVISOR)
+    pending_resets = PasswordResetRequest.objects.filter(
+        user__role=User.ROLE_SUPERVISOR, status=PasswordResetRequest.STATUS_PENDING
+    ).select_related('user')
+    recent_resets = PasswordResetRequest.objects.filter(
+        user__role=User.ROLE_SUPERVISOR, status=PasswordResetRequest.STATUS_APPROVED
+    ).select_related('user', 'handled_by')[:5]
+    last_cred = request.session.pop('last_generated_credential', None)
+    return render(request, 'accounts/supervisor_list.html', {
+        'supervisors': supervisors,
+        'form': form,
+        'q': q,
+        'status': status,
+        'total_sups': all_sups.count(),
+        'active_sups': all_sups.filter(is_active=True).count(),
+        'pending_resets': pending_resets,
+        'recent_resets': recent_resets,
+        'last_cred': last_cred,
+    })
+
+
+@admin_required
+def supervisor_toggle_active(request, pk):
+    supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
+    if request.method == 'POST':
+        supervisor.is_active = not supervisor.is_active
+        supervisor.save(update_fields=['is_active'])
+        state = 'activated' if supervisor.is_active else 'deactivated'
+        messages.success(request, f'Supervisor "{supervisor.username}" {state}.')
+    return redirect('supervisor_list')
+
+
+@admin_required
+def supervisor_edit(request, pk):
+    supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
+    if request.method == 'POST':
+        form = SupervisorUpdateForm(request.POST, request.FILES, instance=supervisor)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Supervisor "{supervisor.username}" updated.')
+            return redirect('supervisor_list')
+    else:
+        form = SupervisorUpdateForm(instance=supervisor)
+    return render(request, 'accounts/supervisor_edit.html', {
+        'form': form,
+        'supervisor': supervisor,
+    })
+
+
+@admin_required
+def supervisor_delete(request, pk):
+    supervisor = get_object_or_404(User, pk=pk, role=User.ROLE_SUPERVISOR)
+    if request.method == 'POST':
+        username = supervisor.username
+        supervisor.delete()
+        messages.success(request, f'Supervisor "{username}" deleted.')
+    return redirect('supervisor_list')
+
+
+@superadmin_required
+def admin_list(request):
+    import csv
+    if request.method == 'POST':
+        form = AdminCreationForm(request.POST, request.FILES)
+        if form.is_valid():
+            adm = form.save()
+            request.session['last_generated_credential'] = {
+                'role': 'Admin',
+                'username': adm.username,
+                'password': adm.generated_temp_password,
+            }
+            messages.success(
+                request,
+                f'Admin "{adm.username}" created with temporary password: {adm.generated_temp_password}',
+            )
+            return redirect('admin_list')
+    else:
+        form = AdminCreationForm()
+
+    q = request.GET.get('q', '').strip()
+    status = request.GET.get('status', 'all')
+    project_id = request.GET.get('project', '')
+
+    admins = (
+        User.objects.filter(role=User.ROLE_ADMIN, is_superuser=False)
+        .select_related('assigned_project')
+        .order_by('-date_joined')
+    )
+    if status == 'active':
+        admins = admins.filter(is_active=True)
+    elif status == 'inactive':
+        admins = admins.filter(is_active=False)
+    if project_id:
+        admins = admins.filter(assigned_project_id=project_id)
+    if q:
+        admins = admins.filter(
+            Q(username__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(phone__icontains=q)
+            | Q(employee_code__icontains=q)
+            | Q(site_name__icontains=q)
+        )
+
+    if request.GET.get('export') == 'csv':
+        resp = HttpResponse(content_type='text/csv')
+        resp['Content-Disposition'] = 'attachment; filename="specific_admins.csv"'
+        writer = csv.writer(resp)
+        writer.writerow(['Username', 'Full Name', 'Admin Code', 'Designation', 'Assigned Project', 'Phone', 'Status', 'Labour', 'Payroll', 'Finance', 'Projects', 'Supervisors'])
+        for a in admins:
+            writer.writerow([
+                a.username, a.get_full_name(), a.employee_code, a.site_name,
+                a.assigned_project.name if a.assigned_project else 'All Projects',
+                a.phone, 'Active' if a.is_active else 'Inactive',
+                a.can_manage_labour, a.can_manage_payroll, a.can_manage_finance,
+                a.can_manage_projects, a.can_manage_supervisors,
+            ])
+        return resp
+
+    all_admins = User.objects.filter(role=User.ROLE_ADMIN, is_superuser=False)
+    pending_resets = PasswordResetRequest.objects.filter(
+        user__role=User.ROLE_ADMIN, user__is_superuser=False, status=PasswordResetRequest.STATUS_PENDING
+    ).select_related('user')
+    recent_resets = PasswordResetRequest.objects.filter(
+        user__role=User.ROLE_ADMIN, user__is_superuser=False, status=PasswordResetRequest.STATUS_APPROVED
+    ).select_related('user', 'handled_by')[:5]
+    last_cred = request.session.pop('last_generated_credential', None)
+    return render(request, 'accounts/admin_list.html', {
+        'admins': admins,
+        'form': form,
+        'q': q,
+        'status': status,
+        'project_id': project_id,
+        'projects': Project.objects.all(),
+        'total_admins': all_admins.count(),
+        'active_admins': all_admins.filter(is_active=True).count(),
+        'inactive_admins': all_admins.filter(is_active=False).count(),
+        'total_supervisors': User.objects.filter(role=User.ROLE_SUPERVISOR).count(),
+        'pending_resets': pending_resets,
+        'recent_resets': recent_resets,
+        'last_cred': last_cred,
+    })
+
+
+@superadmin_required
+def admin_toggle_active(request, pk):
+    adm = get_object_or_404(User, pk=pk, role=User.ROLE_ADMIN, is_superuser=False)
+    if request.method == 'POST':
+        adm.is_active = not adm.is_active
+        adm.save(update_fields=['is_active'])
+        state = 'activated' if adm.is_active else 'deactivated'
+        messages.success(request, f'Admin "{adm.username}" {state}.')
+    return redirect('admin_list')
+
+
+@superadmin_required
+def admin_edit(request, pk):
+    adm = get_object_or_404(User, pk=pk, role=User.ROLE_ADMIN, is_superuser=False)
+    if request.method == 'POST':
+        form = AdminUpdateForm(request.POST, request.FILES, instance=adm)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Admin "{adm.username}" updated.')
+            return redirect('admin_list')
+    else:
+        form = AdminUpdateForm(instance=adm)
+    return render(request, 'accounts/admin_edit.html', {
+        'form': form,
+        'admin_user': adm,
+    })
+
+
+@superadmin_required
+def admin_delete(request, pk):
+    adm = get_object_or_404(User, pk=pk, role=User.ROLE_ADMIN, is_superuser=False)
+    if request.method == 'POST':
+        if adm.pk == request.user.pk:
+            messages.error(request, 'You cannot delete your own account.')
+        else:
+            username = adm.username
+            adm.delete()
+            messages.success(request, f'Admin "{username}" deleted.')
+    return redirect('admin_list')
+
+
+@admin_required
+def approve_password_reset(request, pk):
+    req = get_object_or_404(PasswordResetRequest, pk=pk, status=PasswordResetRequest.STATUS_PENDING)
+    if req.user.is_admin_role and not request.user.is_superadmin_role:
+        messages.error(request, 'Only Superadmin can reset an Admin password.')
+        return redirect('supervisor_list')
+    if request.method == 'POST':
+        new_pwd = generate_temp_password()
+        req.user.set_password(new_pwd)
+        req.user.must_change_password = True
+        req.user.save(update_fields=['password', 'must_change_password'])
+        req.status = PasswordResetRequest.STATUS_APPROVED
+        req.generated_password = new_pwd
+        req.handled_by = request.user
+        req.handled_at = timezone.now()
+        req.save()
+        request.session['last_generated_credential'] = {
+            'role': req.user.get_role_display(),
+            'username': req.user.username,
+            'password': new_pwd,
+        }
+        messages.success(request, f'New temporary password generated for "{req.user.username}": {new_pwd}')
+    return redirect('admin_list' if req.user.is_admin_role else 'supervisor_list')
+
+
+@admin_required
+def reject_password_reset(request, pk):
+    req = get_object_or_404(PasswordResetRequest, pk=pk, status=PasswordResetRequest.STATUS_PENDING)
+    if req.user.is_admin_role and not request.user.is_superadmin_role:
+        messages.error(request, 'Only Superadmin can reject an Admin password reset.')
+        return redirect('supervisor_list')
+    if request.method == 'POST':
+        req.status = PasswordResetRequest.STATUS_REJECTED
+        req.handled_by = request.user
+        req.handled_at = timezone.now()
+        req.save()
+        messages.info(request, f'Password reset request for "{req.user.username}" rejected.')
+    return redirect('admin_list' if req.user.is_admin_role else 'supervisor_list')
+
+
+@login_required
+def global_search(request):
+    q = request.GET.get('q', '').strip()
+    labours = []
+    projects = []
+    challans = []
+    tasks = []
+    if q:
+        if request.user.is_admin_role:
+            labours = Labour.objects.filter(
+                Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(trade_role__icontains=q)
+            )[:15]
+            projects = Project.objects.filter(
+                Q(name__icontains=q) | Q(client_name__icontains=q) | Q(location__icontains=q)
+            )[:15]
+            challans = Challan.objects.filter(
+                Q(challan_number__icontains=q) | Q(supplier_name__icontains=q) | Q(material_item__icontains=q)
+            )[:15]
+        tasks = WorkProgress.objects.select_related('project').filter(
+            Q(task_name__icontains=q) | Q(step_name__icontains=q) | Q(flat_or_unit__icontains=q) | Q(wing__icontains=q)
+        )[:15]
+
+    return render(request, 'accounts/global_search.html', {
+        'q': q,
+        'labours': labours,
+        'projects': projects,
+        'challans': challans,
+        'tasks': tasks,
+    })
+
+
+@login_required
+def india_location_lookup(request):
+    pin = request.GET.get('pin', '').strip()
+    q = request.GET.get('q', '').strip()
+
+    if pin and pin.isdigit() and len(pin) == 6:
+        try:
+            with urllib.request.urlopen(f'https://api.postalpincode.in/pincode/{pin}', timeout=8) as r:
+                data = json.loads(r.read().decode('utf-8'))
+            if isinstance(data, list) and data[0].get('Status') == 'Success':
+                pos = data[0].get('PostOffice') or []
+                talukas = sorted({po['Block'] for po in pos if po.get('Block') and po['Block'] != 'NA'})
+                cities = sorted({po['Name'] for po in pos if po.get('Name')})
+                first = pos[0] if pos else {}
+                return JsonResponse({
+                    'ok': True,
+                    'state': first.get('State', ''),
+                    'district': first.get('District', ''),
+                    'talukas': talukas,
+                    'cities': cities,
+                })
+        except Exception:
+            pass
+        return JsonResponse({'ok': False})
+
+    if q and len(q) >= 3:
+        try:
+            encoded = urllib.parse.quote(q)
+            with urllib.request.urlopen(f'https://api.postalpincode.in/postoffice/{encoded}', timeout=8) as r:
+                data = json.loads(r.read().decode('utf-8'))
+            if isinstance(data, list) and data[0].get('Status') == 'Success':
+                pos = data[0].get('PostOffice') or []
+                matches = [
+                    {
+                        'name': po.get('Name', ''),
+                        'taluka': po.get('Block', '') if po.get('Block') != 'NA' else '',
+                        'district': po.get('District', ''),
+                        'state': po.get('State', ''),
+                        'pincode': po.get('Pincode', ''),
+                    }
+                    for po in pos[:25]
+                ]
+                return JsonResponse({'ok': True, 'matches': matches})
+        except Exception:
+            pass
+        return JsonResponse({'ok': False, 'matches': []})
+
+    return JsonResponse({'ok': False})

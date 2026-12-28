@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>{% block title %}Payroll 2.0 - Payroll System{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/tabler.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css"/>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  {% if user.is_authenticated %}
+  <style>
+    :root {
+      --tblr-font-sans-serif: 'Inter', -apple-system, BlinkMacSystemFont, San Francisco, Segoe UI, Roboto, sans-serif;
+      --tblr-primary: #714B67;
+      --odoo-purple: #714B67;
+      --odoo-teal: #017E84;
+    }
+    body { background-color: #f0f0f4; color: #111827; }
+    .app-topbar { background-color: #714B67; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    .app-subnav { background-color: #ffffff; border-bottom: 1px solid #dee2e6; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .app-subnav .nav-link { color: #374151; font-weight: 500; border-radius: 6px; padding: 0.4rem 0.75rem; }
+    .app-subnav .nav-link:hover { color: #714B67; background-color: #f8f5f7; }
+    .app-subnav .nav-item.active > .nav-link {
+      background-color: #f3ecf1;
+      color: #714B67;
+      font-weight: 600;
+    }
+    .btn-primary { background-color: #714B67; border-color: #714B67; }
+    .btn-primary:hover, .btn-primary:focus { background-color: #5d3d55; border-color: #5d3d55; }
+    .btn-outline-primary { color: #714B67; border-color: #714B67; }
+    .btn-outline-primary:hover { background-color: #714B67; border-color: #714B67; color: #fff; }
+    .card {
+      border-radius: 8px;
+      border: 1px solid #dee2e6;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-link { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-link:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(113, 75, 103, 0.12); border-color: #714B67; }
+    .card-header { background-color: transparent; border-bottom: 1px solid #eceff3; }
+    .table thead th {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #4b5563;
+      background-color: #f8f9fa;
+      border-bottom: 1px solid #dee2e6;
+    }
+    .table tbody tr:hover { background-color: #faf7f9; }
+    .btn { border-radius: 6px; font-weight: 500; }
+    .form-label, label.col-form-label { font-weight: 600; font-size: 0.8125rem; color: #374151; }
+    .form-control, .form-select { border-radius: 6px; border-color: #d1d5db; padding: 0.48rem 0.75rem; }
+    .form-control:focus, .form-select:focus {
+      border-color: #017E84;
+      box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.14);
+    }
+    .form-text { font-size: 0.75rem; color: #6b7280; }
+    [data-bs-theme="dark"] .form-label, [data-bs-theme="dark"] label.col-form-label { color: #cbd5e1; }
+    [data-bs-theme="dark"] body { background-color: #111827; color: #e2e8f0; }
+    [data-bs-theme="dark"] .app-subnav { background-color: #1f2937; border-bottom-color: #374151; }
+    [data-bs-theme="dark"] .app-subnav .nav-link { color: #cbd5e1; }
+    [data-bs-theme="dark"] .app-subnav .nav-link:hover { color: #ffffff; background-color: #374151; }
+    [data-bs-theme="dark"] .app-subnav .nav-item.active > .nav-link { background-color: rgba(113,75,103,0.35); color: #f3e8ff; }
+    [data-bs-theme="dark"] .card { background-color: #1f2937; border-color: #374151; }
+    [data-bs-theme="dark"] .table thead th { background-color: #111827; color: #9ca3af; border-bottom-color: #374151; }
+    [data-bs-theme="dark"] .table tbody tr:hover { background-color: rgba(255,255,255,0.03); }
+    [data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { background-color: #111827; border-color: #374151; color: #e2e8f0; }
+    @page { size: A4; margin: 10mm; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body, .page, .page-wrapper, .page-body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .container-fluid { padding-left: 0 !important; padding-right: 0 !important; max-width: 100% !important; }
+      .card { box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
+      .table-responsive { overflow: visible !important; }
+      .table { font-size: 11px !important; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+      .print-two-col { display: flex !important; flex-wrap: nowrap !important; }
+      .print-two-col > div { width: 50% !important; flex: 0 0 50% !important; }
+      .print-cards-grid > div { width: 50% !important; flex: 0 0 50% !important; }
+    }
+  </style>
+  {% endif %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <div class="page">
+    {% if user.is_authenticated %}
+    <div class="sticky-top d-print-none">
+    <header class="navbar navbar-expand-md app-topbar" data-bs-theme="dark">
+      <div class="container-fluid flex-nowrap px-2 px-sm-3">
+        <button class="navbar-toggler me-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <h1 class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-1 pe-md-3 mb-0">
+          <div class="d-flex align-items-center gap-1 gap-sm-2 text-nowrap">
+            <a href="{% url 'odoo_apps' %}" class="btn btn-sm btn-link text-white p-1" title="Apps Grid">
+              <i class="ti ti-apps fs-2"></i>
+            </a>
+            <a href="{% url 'portal_redirect' %}" class="text-decoration-none text-white fw-bold fs-4 fs-sm-3">
+              Payroll 2.0
+            </a>
+          </div>
+        </h1>
+
+        <div class="navbar-nav flex-row flex-nowrap order-md-last align-items-center gap-1 gap-sm-2">
+          <form method="get" action="{% url 'global_search' %}" class="d-none d-lg-flex">
+            <div class="input-icon">
+              <span class="input-icon-addon"><i class="ti ti-search text-muted"></i></span>
+              <input type="text" name="q" value="{{ request.GET.q|default:'' }}" class="form-control form-control-sm bg-white text-dark border-0 rounded-pill shadow-sm ps-5 pe-3" style="min-width: 210px;" placeholder="Search worker, challan...">
+            </div>
+          </form>
+          <button type="button" class="btn btn-sm text-white border border-white border-opacity-25 d-inline-flex align-items-center gap-2 px-2 px-sm-3" style="background: rgba(255,255,255,0.1);" data-bs-toggle="modal" data-bs-target="#quickNavModal" title="Go to page (⌘K)">
+            <i class="ti ti-command"></i>
+            <span class="d-none d-xl-inline">Go to...</span>
+            <span class="opacity-75 small d-none d-sm-inline">⌘K</span>
+          </button>
+          <button type="button" id="themeToggleBtn" class="btn btn-sm btn-icon rounded-circle text-white border border-white border-opacity-25" style="background: rgba(255,255,255,0.12);" title="Toggle Dark / Light Mode">
+            <i class="ti ti-moon" id="themeToggleIcon"></i>
+          </button>
+          <div class="d-flex align-items-center gap-1 gap-sm-2 rounded-pill px-1 px-sm-2 py-1 border border-white border-opacity-25" style="background: rgba(255,255,255,0.12);">
+            <span class="avatar avatar-xs rounded-circle bg-white text-dark fw-bold d-none d-sm-inline-flex">{{ user.username|slice:":1"|upper }}</span>
+            <span class="text-white small fw-medium d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span>
+            <span class="badge rounded-pill {% if user.is_superadmin_role %}bg-warning text-dark{% elif user.is_admin_role %}bg-azure text-white{% else %}bg-green text-white{% endif %}">
+              {% if user.is_superadmin_role %}Superadmin{% elif user.is_admin_role %}Admin{% else %}Supervisor{% endif %}
+            </span>
+          </div>
+          <form method="post" action="{% url 'logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-light rounded-pill fw-medium px-2 px-sm-3" title="Logout">
+              <i class="ti ti-logout me-sm-1"></i><span class="d-none d-sm-inline">Logout</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <header class="navbar-expand-md d-print-none">
+      <div class="offcanvas-md offcanvas-start w-100" tabindex="-1" id="navbar-menu">
+        <div class="offcanvas-header d-md-none border-bottom bg-dark text-white">
+          <h5 class="offcanvas-title text-white">
+            <i class="ti ti-building-bank me-2"></i>Payroll 2.0
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#navbar-menu" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-3 p-md-0">
+          <div class="navbar app-subnav w-100 py-md-1 align-items-start">
+            <div class="container-fluid px-0 px-md-3">
+              <ul class="navbar-nav gap-1 w-100 align-items-start align-items-md-center">
+              {% if user.is_admin_role %}
+              <li class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                <a class="nav-link text-nowrap px-2" href="{% url 'admin_dashboard' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-home"></i></span>
+                  <span class="nav-link-title">Dashboard</span>
+                </a>
+              </li>
+              <li class="nav-item dropdown {% if request.resolver_match.url_name in 'labour_create,labour_list,labour_edit,labour_id_card,labour_cards,admin_attendance_cards,admin_workman_card_view' %}active{% endif %}">
+                <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-labour" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-users"></i></span>
+                  <span class="nav-link-title">Labour</span>
+                </a>
+                <div class="dropdown-menu">
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'labour_create' %}active{% endif %}" href="{% url 'labour_create' %}">
+                    Add New Labour
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'labour_list' %}active{% endif %}" href="{% url 'labour_list' %}">
+                    All Registered Labour
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'labour_cards' %}active{% endif %}" href="{% url 'labour_cards' %}">
+                    Create / Print Labour ID Cards
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name in 'admin_attendance_cards,admin_workman_card_view' %}active{% endif %}" href="{% url 'admin_attendance_cards' %}">
+                    Create Workman's Attendance Card
+                  </a>
+                </div>
+              </li>
+              <li class="nav-item dropdown {% if request.resolver_match.url_name in 'bank_upi_transfers,transfer_history,transfer_edit,transfer_receipt,monthly_summary' %}active{% endif %}">
+                <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-payroll" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-currency-rupee"></i></span>
+                  <span class="nav-link-title">Payroll</span>
+                </a>
+                <div class="dropdown-menu">
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'bank_upi_transfers' %}active{% endif %}" href="{% url 'bank_upi_transfers' %}">
+                    Bank &amp; UPI Transfers
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name in 'transfer_history,transfer_edit,transfer_receipt' %}active{% endif %}" href="{% url 'transfer_history' %}">
+                    Transfer History
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}" href="{% url 'monthly_summary' %}">
+                    Monthly Wage Summary
+                  </a>
+                </div>
+              </li>
+              <li class="nav-item dropdown {% if request.resolver_match.url_name in 'advance_record,advance_by_labour,expense_list,expense_edit,advance_edit' %}active{% endif %}">
+                <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-advance-exp" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-receipt"></i></span>
+                  <span class="nav-link-title">Advances &amp; Exp</span>
+                </a>
+                <div class="dropdown-menu">
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'advance_record' %}active{% endif %}" href="{% url 'advance_record' %}">
+                    Record New Advance
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'advance_by_labour' %}active{% endif %}" href="{% url 'advance_by_labour' %}">
+                    View &amp; Print Advance by Labour
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name in 'expense_list,expense_edit' %}active{% endif %}" href="{% url 'expense_list' %}">
+                    Miscellaneous Expense
+                  </a>
+                </div>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name in 'challan_list,challan_edit,challan_print' %}active{% endif %}">
+                <a class="nav-link text-nowrap px-2" href="{% url 'challan_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-file-invoice"></i></span>
+                  <span class="nav-link-title">Challans</span>
+                </a>
+              </li>
+              <li class="nav-item dropdown {% if request.resolver_match.url_name in 'project_list,project_edit,project_pnl,client_payment_list,client_payment_edit,work_progress_list,work_progress_edit,project_plan_list' %}active{% endif %}">
+                <a class="nav-link dropdown-toggle text-nowrap px-2" href="#navbar-projects" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-building-skyscraper"></i></span>
+                  <span class="nav-link-title">Projects &amp; P&amp;L</span>
+                </a>
+                <div class="dropdown-menu">
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'project_list' %}active{% endif %}" href="{% url 'project_list' %}">
+                    Projects / Sites
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'project_pnl' %}active{% endif %}" href="{% url 'project_pnl' %}">
+                    Project Profit &amp; Loss
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'client_payment_list' %}active{% endif %}" href="{% url 'client_payment_list' %}">
+                    Client Payments
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name in 'work_progress_list,work_progress_edit' %}active{% endif %}" href="{% url 'work_progress_list' %}">
+                    Work Status &amp; Progress
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'project_plan_list' %}active{% endif %}" href="{% url 'project_plan_list' %}">
+                    Site Plans
+                  </a>
+                  <a class="dropdown-item" href="https://mtsdecor.jagkai.com/login" target="_blank" rel="noopener noreferrer">
+                    Measurement Sheet <i class="ti ti-external-link ms-1 small text-muted"></i>
+                  </a>
+                </div>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name in 'supervisor_list,supervisor_edit' %}active{% endif %}">
+                <a class="nav-link text-nowrap px-2" href="{% url 'supervisor_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-user-shield"></i></span>
+                  <span class="nav-link-title">Supervisors</span>
+                </a>
+              </li>
+              {% if user.is_superadmin_role %}
+              <li class="nav-item {% if request.resolver_match.url_name in 'admin_list,admin_edit' %}active{% endif %}">
+                <a class="nav-link text-nowrap px-2" href="{% url 'admin_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-crown text-warning"></i></span>
+                  <span class="nav-link-title">Superadmin</span>
+                </a>
+              </li>
+              {% endif %}
+              {% else %}
+              <li class="nav-item {% if request.resolver_match.url_name == 'supervisor_dashboard' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'supervisor_dashboard' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-home"></i></span>
+                  <span class="nav-link-title">Dashboard</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name == 'daily_attendance' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'daily_attendance' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-checklist"></i></span>
+                  <span class="nav-link-title">Daily Attendance</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name == 'attendance_sheet' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'attendance_sheet' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-calendar-stats"></i></span>
+                  <span class="nav-link-title">Attendance Sheet</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name == 'wage_report' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'wage_report' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-currency-rupee"></i></span>
+                  <span class="nav-link-title">Wage Report</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'monthly_summary' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-chart-bar"></i></span>
+                  <span class="nav-link-title">Monthly Summary</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name in 'work_progress_list,work_progress_edit' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'work_progress_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-progress-check"></i></span>
+                  <span class="nav-link-title">Work Status</span>
+                </a>
+              </li>
+              <li class="nav-item {% if request.resolver_match.url_name == 'project_plan_list' %}active{% endif %}">
+                <a class="nav-link text-nowrap" href="{% url 'project_plan_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-map"></i></span>
+                  <span class="nav-link-title">Site Plans</span>
+                </a>
+              </li>
+              {% endif %}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    </div>
+    {% endif %}
+
+    <div class="page-wrapper">
+      <div class="page-body">
+        <div class="container-fluid px-3 px-md-4">
+          {% if messages %}
+          <div class="toast-container position-fixed top-0 end-0 p-3 d-print-none" style="z-index: 1090; margin-top: 64px;">
+            {% for message in messages %}
+              <div class="toast show align-items-center border-0 shadow-lg bg-white" role="alert">
+                <div class="d-flex">
+                  <div class="toast-body d-flex align-items-center gap-2">
+                    <span class="badge {% if 'error' in message.tags or 'danger' in message.tags %}bg-red{% elif 'warning' in message.tags %}bg-yellow{% else %}bg-green{% endif %} rounded-circle p-1"></span>
+                    <span class="fw-medium">{{ message }}</span>
+                  </div>
+                  <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <div class="modal modal-blur fade d-print-none" id="quickNavModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header py-3 border-bottom">
+          <div class="d-flex align-items-center gap-2 w-100">
+            <i class="ti ti-search fs-2 text-muted"></i>
+            <div class="flex-fill">
+              <input type="text" id="quickNavFilter" class="form-control border-0 shadow-none" placeholder="Go to page (e.g. labour, challan, pnl, superadmin, attendance)...">
+            </div>
+            <span class="text-muted small d-none d-sm-inline">ESC</span>
+            <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+        </div>
+        <div class="modal-body p-3" id="quickNavList">
+          <div class="quick-group mb-3">
+            <div class="subheader mb-2">Workspace &amp; Portals</div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'odoo_apps' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-purple-lt text-purple"><i class="ti ti-apps"></i></span>
+                  <div><div class="fw-bold small">Apps Launcher</div><div class="text-muted" style="font-size:11px;">All Payroll 2.0 modules</div></div>
+                </a>
+              </div>
+              {% if user.is_admin_role %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'admin_dashboard' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-indigo-lt text-indigo"><i class="ti ti-layout-dashboard"></i></span>
+                  <div><div class="fw-bold small">Admin Dashboard</div><div class="text-muted" style="font-size:11px;">KPIs, attendance &amp; outflow</div></div>
+                </a>
+              </div>
+              {% if user.is_superadmin_role %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'admin_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-warning-lt text-warning"><i class="ti ti-crown"></i></span>
+                  <div><div class="fw-bold small">Superadmin Portal</div><div class="text-muted" style="font-size:11px;">Create &amp; manage specific admins</div></div>
+                </a>
+              </div>
+              {% endif %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'supervisor_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-dark-lt text-dark"><i class="ti ti-user-shield"></i></span>
+                  <div><div class="fw-bold small">Manage Supervisors</div><div class="text-muted" style="font-size:11px;">Site supervisors &amp; reset requests</div></div>
+                </a>
+              </div>
+              {% else %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'supervisor_dashboard' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-indigo-lt text-indigo"><i class="ti ti-layout-dashboard"></i></span>
+                  <div><div class="fw-bold small">Supervisor Dashboard</div><div class="text-muted" style="font-size:11px;">Site attendance overview</div></div>
+                </a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if user.is_admin_role %}
+          <div class="quick-group mb-3">
+            <div class="subheader mb-2">Labour &amp; Cards</div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'labour_create' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-teal-lt text-teal"><i class="ti ti-user-plus"></i></span>
+                  <div><div class="fw-bold small">Add New Labour</div><div class="text-muted" style="font-size:11px;">Register worker &amp; bank/UPI</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'labour_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-green-lt text-green"><i class="ti ti-users"></i></span>
+                  <div><div class="fw-bold small">All Registered Labour</div><div class="text-muted" style="font-size:11px;">Directory, edit &amp; delete</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'labour_cards' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-blue-lt text-blue"><i class="ti ti-id-badge-2"></i></span>
+                  <div><div class="fw-bold small">Labour ID Cards</div><div class="text-muted" style="font-size:11px;">Printable worker IDs &amp; QR</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'admin_attendance_cards' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-pink-lt text-pink"><i class="ti ti-file-text"></i></span>
+                  <div><div class="fw-bold small">Workman's Attendance Card</div><div class="text-muted" style="font-size:11px;">Create &amp; print attendance card</div></div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-group mb-3">
+            <div class="subheader mb-2">Payroll, Advances &amp; Billing</div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'bank_upi_transfers' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-green-lt text-green"><i class="ti ti-send"></i></span>
+                  <div><div class="fw-bold small">Bank &amp; UPI Transfers</div><div class="text-muted" style="font-size:11px;">Record wage payouts</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'transfer_history' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-azure-lt text-azure"><i class="ti ti-history"></i></span>
+                  <div><div class="fw-bold small">Transfer History</div><div class="text-muted" style="font-size:11px;">Payout ledger &amp; print</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'monthly_summary' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-indigo-lt text-indigo"><i class="ti ti-chart-bar"></i></span>
+                  <div><div class="fw-bold small">Monthly Wage Summary</div><div class="text-muted" style="font-size:11px;">Attendance, advances &amp; net due</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'advance_record' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-orange-lt text-orange"><i class="ti ti-cash"></i></span>
+                  <div><div class="fw-bold small">Record New Advance</div><div class="text-muted" style="font-size:11px;">Issue worker advance</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'advance_by_labour' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-orange-lt text-orange"><i class="ti ti-printer"></i></span>
+                  <div><div class="fw-bold small">Advance by Labour</div><div class="text-muted" style="font-size:11px;">View &amp; print worker advances</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'expense_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-yellow-lt text-yellow"><i class="ti ti-receipt"></i></span>
+                  <div><div class="fw-bold small">Miscellaneous Expenses</div><div class="text-muted" style="font-size:11px;">Site &amp; transport expenses</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'challan_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-cyan-lt text-cyan"><i class="ti ti-file-invoice"></i></span>
+                  <div><div class="fw-bold small">Delivery / Site Challans</div><div class="text-muted" style="font-size:11px;">Materials, GST, driver &amp; print</div></div>
+                </a>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="quick-group mb-3">
+            <div class="subheader mb-2">Attendance &amp; Wages</div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'daily_attendance' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-teal-lt text-teal"><i class="ti ti-checklist"></i></span>
+                  <div><div class="fw-bold small">Mark Daily Hajzri</div><div class="text-muted" style="font-size:11px;">Daily worker attendance</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'attendance_sheet' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-blue-lt text-blue"><i class="ti ti-calendar-stats"></i></span>
+                  <div><div class="fw-bold small">Attendance Sheet</div><div class="text-muted" style="font-size:11px;">Monthly 1-31 grid</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'wage_report' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-green-lt text-green"><i class="ti ti-currency-rupee"></i></span>
+                  <div><div class="fw-bold small">Wage Report</div><div class="text-muted" style="font-size:11px;">Site wage breakdown</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'monthly_summary' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-indigo-lt text-indigo"><i class="ti ti-chart-bar"></i></span>
+                  <div><div class="fw-bold small">Monthly Summary</div><div class="text-muted" style="font-size:11px;">Monthly totals</div></div>
+                </a>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="quick-group mb-1">
+            <div class="subheader mb-2">Projects, P&amp;L &amp; Site Tools</div>
+            <div class="row g-2">
+              {% if user.is_admin_role %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'project_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-azure-lt text-azure"><i class="ti ti-building-skyscraper"></i></span>
+                  <div><div class="fw-bold small">Projects / Sites</div><div class="text-muted" style="font-size:11px;">Buildings, interiors &amp; civil</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'project_pnl' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-lime-lt text-lime"><i class="ti ti-chart-pie"></i></span>
+                  <div><div class="fw-bold small">Project Profit &amp; Loss</div><div class="text-muted" style="font-size:11px;">Site-wise P&amp;L report</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'client_payment_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-green-lt text-green"><i class="ti ti-cash-banknote"></i></span>
+                  <div><div class="fw-bold small">Client Payments</div><div class="text-muted" style="font-size:11px;">Receipts &amp; pending dues</div></div>
+                </a>
+              </div>
+              {% endif %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'work_progress_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-teal-lt text-teal"><i class="ti ti-progress-check"></i></span>
+                  <div><div class="fw-bold small">Work Status &amp; Progress</div><div class="text-muted" style="font-size:11px;">Daily site logs &amp; photos</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'project_plan_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-purple-lt text-purple"><i class="ti ti-map"></i></span>
+                  <div><div class="fw-bold small">Site Plans &amp; Drawings</div><div class="text-muted" style="font-size:11px;">PDFs &amp; floor plans</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="https://mtsdecor.jagkai.com/login" target="_blank" rel="noopener noreferrer" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-red-lt text-red"><i class="ti ti-ruler-measure"></i></span>
+                  <div><div class="fw-bold small">Measurement Sheet <i class="ti ti-external-link small"></i></div><div class="text-muted" style="font-size:11px;">mtsdecor.jagkai.com</div></div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <datalist id="districtSuggestions"></datalist>
+  <datalist id="talukaSuggestions"></datalist>
+  <datalist id="citySuggestions"></datalist>
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/js/tabler.min.js"></script>
+  <script>
+    const STATE_DISTRICTS = {{ STATE_DISTRICTS_JSON|default:"{}"|safe }};
+    const stateSel = document.getElementById('id_state');
+    const districtInp = document.getElementById('id_district');
+    const talukaInp = document.getElementById('id_taluka');
+    const cityInp = document.getElementById('id_city');
+    const pinInp = document.getElementById('id_pincode');
+    const distList = document.getElementById('districtSuggestions');
+    const talList = document.getElementById('talukaSuggestions');
+    const cityList = document.getElementById('citySuggestions');
+
+    if (talukaInp) talukaInp.setAttribute('list', 'talukaSuggestions');
+    if (cityInp) cityInp.setAttribute('list', 'citySuggestions');
+
+    function populateDistricts() {
+      if (!stateSel || !distList) return;
+      const list = STATE_DISTRICTS[stateSel.value] || [];
+      distList.innerHTML = list.map(d => `<option value="${d}">`).join('');
+    }
+    if (stateSel) {
+      stateSel.addEventListener('change', populateDistricts);
+      populateDistricts();
+    }
+    if (pinInp) {
+      pinInp.addEventListener('input', async () => {
+        const pin = pinInp.value.replace(/\D/g, '').slice(0, 6);
+        pinInp.value = pin;
+        if (pin.length === 6) {
+          try {
+            const res = await fetch(`/api/india-location/?pin=${pin}`);
+            const data = await res.json();
+            if (data.ok) {
+              if (stateSel && data.state) {
+                stateSel.value = data.state;
+                populateDistricts();
+              }
+              if (districtInp && data.district) districtInp.value = data.district;
+              if (talList && data.talukas) {
+                talList.innerHTML = data.talukas.map(t => `<option value="${t}">`).join('');
+                if (talukaInp && data.talukas.length) talukaInp.value = data.talukas[0];
+              }
+              if (cityList && data.cities) {
+                cityList.innerHTML = data.cities.map(c => `<option value="${c}">`).join('');
+                if (cityInp && data.cities.length) cityInp.value = data.cities[0];
+              }
+            }
+          } catch (_) {}
+        }
+      });
+    }
+
+    let cityLookupTimer = null;
+    if (cityInp) {
+      cityInp.addEventListener('input', () => {
+        clearTimeout(cityLookupTimer);
+        const q = cityInp.value.trim();
+        if (q.length < 3) return;
+        cityLookupTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/india-location/?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            if (data.ok && data.matches?.length) {
+              if (cityList) {
+                cityList.innerHTML = [...new Set(data.matches.map(m => m.name))].map(c => `<option value="${c}">`).join('');
+              }
+              if (talList) {
+                talList.innerHTML = [...new Set(data.matches.map(m => m.taluka).filter(Boolean))].map(t => `<option value="${t}">`).join('');
+              }
+              const exact = data.matches.find(m => m.name.toLowerCase() === q.toLowerCase());
+              if (exact) {
+                if (stateSel && exact.state) { stateSel.value = exact.state; populateDistricts(); }
+                if (districtInp && exact.district) districtInp.value = exact.district;
+                if (talukaInp && exact.taluka) talukaInp.value = exact.taluka;
+                if (pinInp && exact.pincode && !pinInp.value) pinInp.value = exact.pincode;
+              }
+            }
+          } catch (_) {}
+        }, 350);
+      });
+    }
+    setTimeout(() => {
+      document.querySelectorAll('.toast.show').forEach(t => t.classList.remove('show'));
+    }, 4500);
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const modalEl = document.getElementById('quickNavModal');
+        if (modalEl && window.bootstrap) {
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          setTimeout(() => document.getElementById('quickNavFilter')?.focus(), 200);
+        }
+      }
+    });
+
+    const qf = document.getElementById('quickNavFilter');
+    if (qf) {
+      qf.addEventListener('input', () => {
+        const val = qf.value.trim().toLowerCase();
+        document.querySelectorAll('#quickNavList .quick-group').forEach(grp => {
+          let visibleCount = 0;
+          grp.querySelectorAll('.quick-item').forEach(item => {
+            const match = !val || item.textContent.toLowerCase().includes(val);
+            item.style.display = match ? '' : 'none';
+            if (match) visibleCount++;
+          });
+          grp.style.display = visibleCount > 0 ? '' : 'none';
+        });
+      });
+      qf.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const first = Array.from(document.querySelectorAll('#quickNavList .quick-item')).find(el => el.style.display !== 'none');
+          const link = first?.querySelector('a');
+          if (link) {
+            e.preventDefault();
+            if (link.target === '_blank') window.open(link.href, '_blank', 'noopener');
+            else window.location.href = link.href;
+          }
+        }
+      });
+    }
+
+    // Dark / Light Mode Toggle
+    const themeBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeToggleIcon');
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-bs-theme', t);
+      if (themeIcon) themeIcon.className = t === 'dark' ? 'ti ti-sun' : 'ti ti-moon';
+    }
+    const savedTheme = localStorage.getItem('payroll_theme') || 'light';
+    applyTheme(savedTheme);
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('payroll_theme', next);
+        applyTheme(next);
+      });
+    }
+  </script>
+</body>
+</html>

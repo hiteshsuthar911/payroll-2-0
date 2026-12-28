@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Payroll 2.0 - Construction Payroll &amp; Site Management{% endblock %}
+
+{% block content %}
+<div class="page page-center py-4">
+  <div class="container" style="max-width: 1100px;">
+    <div class="text-center mb-5">
+      <span class="badge bg-purple-lt text-purple px-3 py-2 mb-2">CONSTRUCTION WORKFORCE &amp; SITE ERP</span>
+      <h1 class="display-6 fw-bold mb-2"><i class="ti ti-building-bank me-2 text-primary"></i>Payroll 2.0</h1>
+      <p class="text-muted fs-4 mb-0">Select your role below and click to enter the login portal</p>
+    </div>
+
+    <div class="row row-cards g-4">
+      <div class="col-md-4">
+        <div class="card h-100 border-warning shadow-sm">
+          <div class="card-body p-4 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="avatar avatar-md bg-warning-lt text-warning">
+                  <i class="ti ti-crown fs-2"></i>
+                </span>
+                <span class="badge bg-warning-lt text-warning">Owner / Master</span>
+              </div>
+              <h2 class="card-title h2 mb-2">Superadmin Portal</h2>
+              <p class="text-muted small mb-3">Master access control for the organization, specific Admins, and security approvals.</p>
+              <ul class="list-unstyled small text-muted mb-4">
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Create &amp; manage specific Admins</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Assign projects &amp; module permissions</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Approve Admin password reset requests</li>
+                <li><i class="ti ti-check text-success me-1"></i>Full access to P&amp;L, Payroll &amp; Sites</li>
+              </ul>
+            </div>
+            <a href="{% url 'login' %}?portal=admin&next={% url 'admin_list' %}" class="btn btn-warning text-dark w-100 fw-bold">
+              Click to Enter Superadmin Login <i class="ti ti-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card h-100 border-primary shadow-sm">
+          <div class="card-body p-4 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="avatar avatar-md bg-blue-lt text-blue">
+                  <i class="ti ti-shield-lock fs-2"></i>
+                </span>
+                <span class="badge bg-blue-lt text-blue">Office / Accounts</span>
+              </div>
+              <h2 class="card-title h2 mb-2">Admin Portal</h2>
+              <p class="text-muted small mb-3">Centralized office operations for labour directory, payouts, challans, and project P&amp;L.</p>
+              <ul class="list-unstyled small text-muted mb-4">
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Register workers, ID &amp; Workman cards</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Bank/UPI transfers, Advances &amp; Expenses</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Delivery Challans, Client Payments &amp; P&amp;L</li>
+                <li><i class="ti ti-check text-success me-1"></i>Create Supervisors &amp; approve resets</li>
+              </ul>
+            </div>
+            <a href="{% url 'login' %}?portal=admin&next={% url 'admin_dashboard' %}" class="btn btn-primary w-100 fw-bold">
+              Click to Enter Admin Login <i class="ti ti-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card h-100 border-success shadow-sm">
+          <div class="card-body p-4 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="avatar avatar-md bg-green-lt text-green">
+                  <i class="ti ti-checklist fs-2"></i>
+                </span>
+                <span class="badge bg-green-lt text-green">Site / Field</span>
+              </div>
+              <h2 class="card-title h2 mb-2">Supervisor Portal</h2>
+              <p class="text-muted small mb-3">Site-level daily attendance, worker hajzri tracking, and daily work progress logs.</p>
+              <ul class="list-unstyled small text-muted mb-4">
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Mark Daily Hajzri &amp; overtime hours</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>View 1–31 Attendance Sheet &amp; cards</li>
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>Wage Reports &amp; Monthly Summary</li>
+                <li><i class="ti ti-check text-success me-1"></i>Log Work Status photos &amp; Site Plans</li>
+              </ul>
+            </div>
+            <a href="{% url 'login' %}?portal=supervisor&next={% url 'supervisor_dashboard' %}" class="btn btn-success w-100 fw-bold">
+              Click to Enter Supervisor Login <i class="ti ti-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-4 border-0 bg-light">
+      <div class="card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small text-muted">
+          <i class="ti ti-info-circle me-1 text-primary"></i>
+          First-time users logging in with a temporary password will be prompted to create a new password.
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'forgot_password' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="ti ti-key me-1"></i>Forgot Password?
+          </a>
+          <a href="https://mtsdecor.jagkai.com/login" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger">
+            <i class="ti ti-ruler-measure me-1"></i>Measurement Sheet
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

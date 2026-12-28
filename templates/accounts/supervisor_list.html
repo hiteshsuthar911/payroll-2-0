@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Manage Supervisors - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Admin Portal</div>
+      <h2 class="page-title"><i class="ti ti-user-shield me-2 text-primary"></i>Manage Supervisors</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+      <span class="badge bg-blue-lt fs-6 p-2">Total: {{ total_sups }}</span>
+      <span class="badge bg-green-lt fs-6 p-2">Active: {{ active_sups }}</span>
+      <button type="button" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#createSupervisorCollapse">
+        <i class="ti ti-user-plus me-1"></i>Add New Supervisor
+      </button>
+    </div>
+  </div>
+</div>
+
+{% if last_cred %}
+<div class="alert alert-success alert-dismissible d-print-none mb-3" role="alert">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h4 class="alert-title mb-1"><i class="ti ti-key me-1"></i>{{ last_cred.role }} Temporary Password Generated</h4>
+      <div class="small">
+        Username: <strong class="me-3">{{ last_cred.username }}</strong>
+        Temporary Password: <code class="fs-5 fw-bold px-2 py-1 bg-white border rounded" id="generatedTempPwd">{{ last_cred.password }}</code>
+        <span class="text-muted ms-2">(User will be asked to create a new password on login.)</span>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm btn-success" onclick="navigator.clipboard.writeText(document.getElementById('generatedTempPwd').innerText); this.innerText='Copied!';">
+      <i class="ti ti-copy me-1"></i>Copy Password
+    </button>
+  </div>
+  <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+</div>
+{% endif %}
+
+{% if pending_resets %}
+<div class="card border-warning d-print-none mb-4">
+  <div class="card-header bg-warning-lt">
+    <h3 class="card-title text-dark"><i class="ti ti-bell-ringing me-2 text-warning"></i>Pending Supervisor Password Reset Requests ({{ pending_resets|length }})</h3>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Supervisor</th>
+          <th>Assigned Project / Site</th>
+          <th>Note</th>
+          <th>Requested At</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in pending_resets %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ req.user.get_full_name|default:req.user.username }}</div>
+            <div class="small text-muted">{{ req.user.username }}</div>
+          </td>
+          <td class="small">{{ req.user.assigned_project.name|default:req.user.site_name|default:"-" }}</td>
+          <td class="small">{{ req.note|default:"-" }}</td>
+          <td class="small text-muted">{{ req.requested_at|date:"d M Y, h:i A" }}</td>
+          <td>
+            <div class="btn-list flex-nowrap">
+              <form method="post" action="{% url 'approve_password_reset' req.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-success">
+                  <i class="ti ti-key me-1"></i>Approve &amp; Generate New Password
+                </button>
+              </form>
+              <form method="post" action="{% url 'reject_password_reset' req.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="collapse {% if form.errors %}show{% endif %} mb-4" id="createSupervisorCollapse">
+  <div class="card border-primary">
+    <div class="card-header">
+      <h3 class="card-title"><i class="ti ti-user-plus me-2"></i>Register New Supervisor</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12 col-md-4">{{ form.first_name|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.last_name|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.employee_code|as_crispy_field }}</div>
+
+          <div class="col-12 col-md-4">{{ form.phone|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.alternate_phone|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.aadhaar_number|as_crispy_field }}</div>
+
+          <div class="col-12 col-md-4">{{ form.assigned_project|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.site_name|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.monthly_salary|as_crispy_field }}</div>
+
+          <div class="col-12 col-md-4">{{ form.joining_date|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.email|as_crispy_field }}</div>
+          <div class="col-12 col-md-4">{{ form.photo|as_crispy_field }}</div>
+
+          <div class="col-12"><hr class="my-1"><div class="subheader">Address Details</div></div>
+          <div class="col-12">{{ form.address|as_crispy_field }}</div>
+          <div class="col-6 col-md-2">{{ form.pincode|as_crispy_field }}</div>
+          <div class="col-6 col-md-3">{{ form.state|as_crispy_field }}</div>
+          <div class="col-6 col-md-3">{{ form.district|as_crispy_field }}</div>
+          <div class="col-6 col-md-2">{{ form.taluka|as_crispy_field }}</div>
+          <div class="col-6 col-md-2">{{ form.city|as_crispy_field }}</div>
+
+          <div class="col-12"><hr class="my-1"><div class="subheader">Portal Login Credentials</div></div>
+          <div class="col-12 col-md-4">{{ form.username|as_crispy_field }}</div>
+          <div class="col-12 col-md-8 d-flex align-items-center">
+            <div class="alert alert-info mb-0 py-2 small w-100">
+              <i class="ti ti-sparkles me-1"></i>A random temporary password will be <strong>automatically generated</strong> and shown after creation. The Supervisor will be prompted to set a new password upon login.
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-2">
+          <i class="ti ti-check me-1"></i>Create Supervisor
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small text-muted mb-1">Search Supervisor</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Name, username, mobile, code, site...">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select name="status" class="form-select" onchange="this.form.submit()">
+          <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+          <option value="active" {% if status == 'active' %}selected{% endif %}>Active Only</option>
+          <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive Only</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <a href="{% url 'supervisor_list' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>Supervisor</th>
+          <th>Username &amp; Code</th>
+          <th>Mobile &amp; Aadhaar</th>
+          <th>Assigned Project / Site</th>
+          <th class="text-end">Salary</th>
+          <th class="text-center">Labours</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sup in supervisors %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if sup.photo %}
+                <img src="{{ sup.photo.url }}" alt="{{ sup.username }}" class="avatar avatar-sm rounded-circle">
+              {% else %}
+                <span class="avatar avatar-sm rounded-circle bg-blue-lt">{{ sup.first_name|default:sup.username|slice:":1"|upper }}</span>
+              {% endif %}
+              <div>
+                <div class="fw-bold">{{ sup.get_full_name|default:sup.username }}</div>
+                <div class="small text-muted">Joined: {{ sup.joining_date|date:"d M Y"|default:"-" }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="fw-medium">{{ sup.username }}</div>
+            <div class="small text-muted">{{ sup.employee_code|default:"No Code" }}</div>
+          </td>
+          <td>
+            <div>{{ sup.phone|default:"-" }}</div>
+            <div class="small text-muted">{{ sup.aadhaar_number|default:"No Aadhaar" }}</div>
+          </td>
+          <td>
+            <div class="fw-medium">{{ sup.assigned_project.name|default:"-" }}</div>
+            <div class="small text-muted">{{ sup.site_name|default:"" }}</div>
+          </td>
+          <td class="text-end fw-medium">₹{{ sup.monthly_salary }}</td>
+          <td class="text-center"><span class="badge bg-indigo-lt">{{ sup.labour_count }}</span></td>
+          <td>
+            {% if sup.is_active %}
+              <span class="badge bg-green-lt">Active</span>
+            {% else %}
+              <span class="badge bg-red-lt">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="btn-list flex-nowrap">
+              <a href="{% url 'supervisor_edit' sup.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="post" action="{% url 'supervisor_toggle_active' sup.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if sup.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                  {% if sup.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'supervisor_delete' sup.pk %}" onsubmit="return confirm('Delete supervisor {{ sup.username }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-muted text-center py-4">No supervisors found. Click "Add New Supervisor" to create one.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const supAadhaar = document.getElementById('id_aadhaar_number');
+  if (supAadhaar) {
+    supAadhaar.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 12);
+      e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
+  }
+  const supPhone = document.getElementById('id_phone');
+  if (supPhone) {
+    supPhone.addEventListener('blur', (e) => {
+      const digits = e.target.value.replace(/\D/g, '');
+      if (digits.length === 10) e.target.value = '+91 ' + digits;
+      else if (digits.length === 12 && digits.startsWith('91')) e.target.value = '+91 ' + digits.slice(2);
+    });
+  }
+</script>
+{% endblock %}

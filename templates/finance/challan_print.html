@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Challan {{ challan.challan_number }} - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <h2 class="page-title">Delivery / Site Challan Receipt</h2>
+    </div>
+    <div class="col-auto ms-auto">
+      <a href="{% url 'challan_list' %}" class="btn btn-outline-secondary me-2">Back</a>
+      <button onclick="window.print()" class="btn btn-primary">
+        <i class="ti ti-printer me-1"></i>Print Challan
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card card-lg">
+  <div class="card-body">
+    <div class="row mb-4 pb-3 border-bottom">
+      <div class="col-6">
+        <p class="h2 mb-1">Payroll 2.0</p>
+        <p class="text-muted mb-0">Delivery / Site Challan Copy</p>
+        {% if challan.project %}<div class="small fw-bold mt-1">Project: {{ challan.project.name }} {% if challan.wing %}({{ challan.wing }}){% endif %}</div>{% endif %}
+      </div>
+      <div class="col-6 text-end">
+        <p class="h3 mb-1">Challan #{{ challan.challan_number }}</p>
+        {% if challan.invoice_no %}<div class="small text-muted">Invoice: {{ challan.invoice_no }}</div>{% endif %}
+        <span class="badge {% if challan.status == 'PAID' %}bg-green-lt{% elif challan.status == 'RECEIVED' %}bg-blue-lt{% else %}bg-yellow-lt{% endif %}">
+          {{ challan.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <table class="table table-bordered mb-4">
+      <tbody>
+        <tr><th>Challan Date</th><td>{{ challan.challan_date|date:"d M Y" }}</td><th>Received Date</th><td>{{ challan.received_date|date:"d M Y"|default:"-" }}</td></tr>
+        <tr><th>Supplier / Party</th><td>{{ challan.supplier_name }}</td><th>Supplier Phone</th><td>{{ challan.supplier_phone|default:"-" }}</td></tr>
+        <tr><th>Vehicle No</th><td>{{ challan.vehicle_no|default:"-" }}</td><th>Driver</th><td>{{ challan.driver_name|default:"-" }} {{ challan.driver_phone }}</td></tr>
+        <tr><th>Material Category</th><td>{{ challan.get_material_category_display }}</td><th>Received By</th><td>{{ challan.unloaded_by|default:"-" }}</td></tr>
+        <tr><th>Material / Item</th><td>{{ challan.material_item }}</td><th>Quantity / Unit</th><td>{{ challan.quantity_unit|default:"-" }}</td></tr>
+        <tr><th>Rate / Unit</th><td>₹{{ challan.rate_per_unit }}</td><th>GST ({{ challan.gst_percent }}%)</th><td>₹{{ challan.gst_amount }}</td></tr>
+        <tr><th>Transport / Unloading</th><td>₹{{ challan.transport_charge }}</td><th>Total Amount</th><td class="fw-bold">₹{{ challan.amount }}</td></tr>
+        <tr><th>Payment Mode</th><td>{{ challan.get_payment_mode_display }}</td><th>Paid / Balance</th><td>Paid: ₹{{ challan.paid_amount }} | Bal: <strong>₹{{ challan.balance_due }}</strong></td></tr>
+        <tr><th>Remarks / Note</th><td colspan="3">{{ challan.remarks|default:"-" }}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="row g-2 mb-4">
+      {% if challan.photo %}<div class="col-md-3"><img src="{{ challan.photo.url }}" class="img-fluid rounded border"></div>{% endif %}
+      {% if challan.photo2 %}<div class="col-md-3"><img src="{{ challan.photo2.url }}" class="img-fluid rounded border"></div>{% endif %}
+      {% if challan.photo3 %}<div class="col-md-3"><img src="{{ challan.photo3.url }}" class="img-fluid rounded border"></div>{% endif %}
+      {% if challan.photo4 %}<div class="col-md-3"><img src="{{ challan.photo4.url }}" class="img-fluid rounded border"></div>{% endif %}
+    </div>
+
+    <div class="row pt-4 mt-4 text-center small text-muted">
+      <div class="col-4"><div class="mt-4 border-top pt-2">Driver / Supplier Signature</div></div>
+      <div class="col-4"><div class="mt-4 border-top pt-2">Site Receiver Signature</div></div>
+      <div class="col-4"><div class="mt-4 border-top pt-2">Authorized Signatory</div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

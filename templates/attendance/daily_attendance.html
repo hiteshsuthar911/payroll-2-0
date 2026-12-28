@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Daily Hajzri - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Supervisor Portal</div>
+      <h2 class="page-title"><i class="ti ti-pin me-1 text-danger"></i>Mark Daily Hajzri (Attendance &amp; Overtime)</h2>
+    </div>
+    <div class="col-12 col-md-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+      <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+        <label class="form-label mb-0 text-nowrap">Select Date:</label>
+        <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control w-auto">
+        <button type="submit" class="btn btn-primary">Load Hajzri</button>
+      </form>
+      <button type="button" class="btn btn-outline-dark" data-bs-toggle="collapse" data-bs-target="#barcodeScannerCollapse">
+        <i class="ti ti-barcode me-1"></i>Scan Barcode
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="collapse mb-3" id="barcodeScannerCollapse">
+  <div class="card">
+    <div class="card-body">
+      <form method="post" action="{% url 'scan_attendance' %}" id="barcodeScanForm" class="row g-2 align-items-center">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+        <div class="col-12 col-md-5">
+          <div class="input-group">
+            <span class="input-group-text"><i class="ti ti-barcode"></i></span>
+            <input type="text" name="barcode" id="barcodeInput" class="form-control" placeholder="Scan ID Card Barcode (e.g. PAT-0001)" required>
+          </div>
+        </div>
+        <div class="col-12 col-md-3">
+          <select name="status" class="form-select">
+            <option value="PRESENT">Full Day (8 hrs)</option>
+            <option value="HALF">Half Day (4 hrs)</option>
+            <option value="ONE_HALF">1.5 Day (12 hrs)</option>
+            <option value="ABSENT">Absent (0 hrs)</option>
+          </select>
+        </div>
+        <div class="col-auto d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="ti ti-scan me-1"></i>Mark by Barcode
+          </button>
+          <button type="button" class="btn btn-outline-dark" id="toggleCamScanBtn">
+            <i class="ti ti-camera me-1"></i>Camera Scanner
+          </button>
+        </div>
+      </form>
+      <div id="qrReaderBox" class="mt-3 d-none" style="max-width: 360px;">
+        <div id="qrReader"></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="closeCamScanBtn">Close Scanner</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="post" action="{% url 'daily_attendance' %}" id="hajzriBulkForm">
+  {% csrf_token %}
+  <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <span class="fw-medium">Marking attendance for: <strong>{{ selected_date|date:"l, d/m/Y" }}</strong></span>
+    <button type="submit" class="btn btn-primary">
+      <i class="ti ti-check me-1"></i>Save All Hajzri Records
+    </button>
+  </div>
+
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-md-4">
+      <label class="form-label small text-muted mb-1">Search Labour</label>
+      <input type="text" id="searchLabourInput" class="form-control" placeholder="Type labour name...">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small text-muted mb-1">Filter Type</label>
+      <select id="filterTypeSelect" class="form-select">
+        <option value="">All Types</option>
+        <option value="Mistry">Mistry</option>
+        <option value="Helper">Helper</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-auto">
+      <button type="button" id="resetFilterBtn" class="btn btn-outline-secondary">Reset Filter</button>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header py-2">
+      <h3 class="card-title mb-0">
+        <i class="ti ti-adjustments-horizontal me-2 text-primary"></i>Bulk Actions on Selected Labours
+      </h3>
+      <div class="card-actions d-flex align-items-center gap-2">
+        <span class="text-muted small d-none d-sm-inline">Uncheck row to mark Absent</span>
+        <span class="badge bg-blue-lt"><span id="selectedCountLabel">0</span> selected</span>
+      </div>
+    </div>
+    <div class="card-body py-3">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-secondary" id="selectAllBtn">
+            <i class="ti ti-checks me-1"></i>Select All
+          </button>
+          <button type="button" class="btn btn-outline-secondary" id="deselectAllBtn">
+            <i class="ti ti-square-off me-1"></i>Deselect All
+          </button>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-success bulk-status-btn" data-status="PRESENT">
+            <i class="ti ti-check me-1"></i>Full Day (8h)
+          </button>
+          <button type="button" class="btn btn-outline-warning bulk-status-btn" data-status="HALF">
+            <i class="ti ti-clock-hour-4 me-1"></i>Half Day (4h)
+          </button>
+          <button type="button" class="btn btn-outline-info bulk-status-btn" data-status="ONE_HALF">
+            <i class="ti ti-clock-hour-12 me-1"></i>1.5 Day (12h)
+          </button>
+          <button type="button" class="btn btn-outline-danger bulk-status-btn" data-status="ABSENT">
+            <i class="ti ti-x me-1"></i>Absent (0h)
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-sm btn-outline-primary" id="bulkSetOtBtn">
+          <i class="ti ti-clock-plus me-1"></i>Set Extra OT
+        </button>
+        {% if projects %}
+        <div class="input-group input-group-sm w-auto">
+          <select id="bulkProjectSelect" class="form-select form-select-sm">
+            <option value="">-- Assign Project / Site --</option>
+            {% for p in projects %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="button" class="btn btn-outline-primary" id="bulkApplyProjectBtn">Apply</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-footer bg-light py-2 d-flex flex-wrap align-items-center gap-2">
+      <span class="text-muted small fw-bold text-uppercase">Quick Page Actions:</span>
+      <button type="button" class="btn btn-sm btn-success" id="markAllFullBtn">
+        <i class="ti ti-checks me-1"></i>Mark All Full Day (8h)
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-danger" id="markAllAbsentBtn">
+        <i class="ti ti-ban me-1"></i>Mark All Absent (0h)
+      </button>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body py-2">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 small fw-medium">
+        <span>Total Labours: <strong id="sumTotal">{{ rows|length }}</strong></span>
+        <span>Full Day (8h): <strong id="sumFull">0</strong></span>
+        <span>Half Day (4h): <strong id="sumHalf">0</strong></span>
+        <span>1.5 Day (12h): <strong id="sumOneHalf">0</strong></span>
+        <span>Absent: <strong id="sumAbsent">0</strong></span>
+        <span>Total Hours: <strong id="sumHours">0 hrs</strong></span>
+        <span>Est. Daily Wage Bill: <strong id="sumWage" class="text-primary">₹0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead>
+          <tr>
+            <th class="w-1"><input type="checkbox" class="form-check-input" id="masterCheckbox" checked></th>
+            <th>Sr.</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Project / Site</th>
+            <th>Daily Wage (₹)</th>
+            <th>Shift / Attendance</th>
+            <th>Extra OT (hrs)</th>
+            <th>Total Hrs</th>
+            <th>Est. Today Wage (₹)</th>
+            <th>Note / Site Work</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr class="hajzri-row"
+              data-name="{{ r.labour.full_name|lower }}"
+              data-type="{{ r.labour.trade_role }}"
+              data-wage12="{{ r.labour.daily_wage }}">
+            <td>
+              <input type="checkbox" class="form-check-input row-check"
+                     {% if not r.attendance or r.attendance.status != 'ABSENT' %}checked{% endif %}>
+            </td>
+            <td>{{ r.sr }}</td>
+            <td>
+              <div class="fw-bold">{{ r.labour.full_name|upper }}</div>
+              <div class="small text-muted">ID: PAT-{{ r.labour.id|stringformat:"04d" }}</div>
+            </td>
+            <td>{{ r.labour.trade_role }}</td>
+            <td>
+              <select name="project_{{ r.labour.id }}" class="form-select form-select-sm row-project-select" style="min-width: 145px;">
+                <option value="">-- General --</option>
+                {% for p in projects %}
+                  <option value="{{ p.id }}" {% if r.attendance and r.attendance.project_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <div>₹{{ r.labour.daily_wage }} <span class="text-muted small">(12h)</span></div>
+              <div class="small text-muted">8h: ₹{{ r.eight_hr_wage }} | ₹{{ r.hourly_rate }}/hr</div>
+            </td>
+            <td>
+              <select name="status_{{ r.labour.id }}" class="form-select form-select-sm shift-select" style="min-width: 155px;">
+                <option value="PRESENT" {% if not r.attendance or r.attendance.status == 'PRESENT' %}selected{% endif %}>Full Day (8 hrs)</option>
+                <option value="HALF" {% if r.attendance and r.attendance.status == 'HALF' %}selected{% endif %}>Half Day (4 hrs)</option>
+                <option value="ONE_HALF" {% if r.attendance and r.attendance.status == 'ONE_HALF' %}selected{% endif %}>1.5 Day (12 hrs)</option>
+                <option value="ABSENT" {% if r.attendance and r.attendance.status == 'ABSENT' %}selected{% endif %}>Absent (0 hrs)</option>
+              </select>
+            </td>
+            <td>
+              <div class="input-group input-group-sm" style="width: 110px;">
+                <input type="number" step="0.5" min="0" name="ot_{{ r.labour.id }}"
+                       value="{{ r.attendance.overtime_hours|default:'0' }}"
+                       class="form-control ot-input">
+                <span class="input-group-text">hrs</span>
+              </div>
+            </td>
+            <td class="fw-bold total-hrs-cell">8 hrs</td>
+            <td class="fw-bold est-wage-cell">₹{{ r.eight_hr_wage }}</td>
+            <td>
+              <input type="text" name="note_{{ r.labour.id }}"
+                     value="{{ r.attendance.remarks|default:'' }}"
+                     class="form-control form-control-sm"
+                     placeholder="site / work details" style="min-width: 150px;">
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-4">No active labour found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</form>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const SHIFT_HRS = { PRESENT: 8, HALF: 4, ONE_HALF: 12, ABSENT: 0 };
+
+  function recalculateHajzri() {
+    let total = 0, full = 0, half = 0, oneHalf = 0, absent = 0, sumHrs = 0, sumWage = 0, selectedCount = 0;
+
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display === 'none') return;
+      total++;
+      const check = row.querySelector('.row-check');
+      if (check.checked) selectedCount++;
+
+      const wage12 = parseFloat(row.dataset.wage12) || 0;
+      const hourly = wage12 / 12;
+      const status = row.querySelector('.shift-select').value;
+      const ot = Math.max(0, parseFloat(row.querySelector('.ot-input').value) || 0);
+      const baseHrs = SHIFT_HRS[status] ?? 0;
+      const totHrs = baseHrs + (status === 'ABSENT' ? 0 : ot);
+      const estWage = totHrs * hourly;
+
+      row.querySelector('.total-hrs-cell').textContent = totHrs + ' hrs';
+      row.querySelector('.est-wage-cell').textContent = '₹' + estWage.toFixed(2).replace(/\.00$/, '');
+
+      if (status === 'PRESENT') full++;
+      else if (status === 'HALF') half++;
+      else if (status === 'ONE_HALF') oneHalf++;
+      else absent++;
+
+      sumHrs += totHrs;
+      sumWage += estWage;
+    });
+
+    document.getElementById('selectedCountLabel').textContent = selectedCount;
+    document.getElementById('sumTotal').textContent = total;
+    document.getElementById('sumFull').textContent = full;
+    document.getElementById('sumHalf').textContent = half;
+    document.getElementById('sumOneHalf').textContent = oneHalf;
+    document.getElementById('sumAbsent').textContent = absent;
+    document.getElementById('sumHours').textContent = sumHrs + ' hrs';
+    document.getElementById('sumWage').textContent = '₹' + Math.round(sumWage);
+  }
+
+  // Row checkbox toggles Absent/Full Day
+  document.querySelectorAll('.row-check').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const row = chk.closest('.hajzri-row');
+      const sel = row.querySelector('.shift-select');
+      if (!chk.checked) sel.value = 'ABSENT';
+      else if (sel.value === 'ABSENT') sel.value = 'PRESENT';
+      recalculateHajzri();
+    });
+  });
+
+  document.querySelectorAll('.shift-select').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const row = sel.closest('.hajzri-row');
+      row.querySelector('.row-check').checked = (sel.value !== 'ABSENT');
+      recalculateHajzri();
+    });
+  });
+
+  document.querySelectorAll('.ot-input').forEach(inp => {
+    inp.addEventListener('input', recalculateHajzri);
+  });
+
+  // Master checkbox
+  const masterCheck = document.getElementById('masterCheckbox');
+  if (masterCheck) {
+    masterCheck.addEventListener('change', () => {
+      document.querySelectorAll('.hajzri-row').forEach(row => {
+        if (row.style.display === 'none') return;
+        const chk = row.querySelector('.row-check');
+        chk.checked = masterCheck.checked;
+        const sel = row.querySelector('.shift-select');
+        sel.value = masterCheck.checked ? 'PRESENT' : 'ABSENT';
+      });
+      recalculateHajzri();
+    });
+  }
+
+  // Select / Deselect All
+  document.getElementById('selectAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display !== 'none') row.querySelector('.row-check').checked = true;
+    });
+    recalculateHajzri();
+  });
+  document.getElementById('deselectAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display !== 'none') row.querySelector('.row-check').checked = false;
+    });
+    recalculateHajzri();
+  });
+
+  // Bulk status on selected rows
+  document.querySelectorAll('.bulk-status-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const st = btn.dataset.status;
+      document.querySelectorAll('.hajzri-row').forEach(row => {
+        if (row.style.display === 'none') return;
+        const chk = row.querySelector('.row-check');
+        if (chk.checked) {
+          row.querySelector('.shift-select').value = st;
+          if (st === 'ABSENT') chk.checked = false;
+        }
+      });
+      recalculateHajzri();
+    });
+  });
+
+  // Bulk Extra OT
+  document.getElementById('bulkSetOtBtn').addEventListener('click', () => {
+    const val = prompt('Enter Extra OT hours for selected labours:', '2');
+    if (val === null) return;
+    const hrs = Math.max(0, parseFloat(val) || 0);
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display !== 'none' && row.querySelector('.row-check').checked) {
+        row.querySelector('.ot-input').value = hrs;
+      }
+    });
+    recalculateHajzri();
+  });
+
+  const bulkApplyProjBtn = document.getElementById('bulkApplyProjectBtn');
+  if (bulkApplyProjBtn) {
+    bulkApplyProjBtn.addEventListener('click', () => {
+      const pid = document.getElementById('bulkProjectSelect').value;
+      document.querySelectorAll('.hajzri-row').forEach(row => {
+        if (row.style.display !== 'none' && row.querySelector('.row-check').checked) {
+          row.querySelector('.row-project-select').value = pid;
+        }
+      });
+    });
+  }
+
+  // Quick Page Actions
+  document.getElementById('markAllFullBtn').addEventListener('click', () => {
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display === 'none') return;
+      row.querySelector('.row-check').checked = true;
+      row.querySelector('.shift-select').value = 'PRESENT';
+    });
+    recalculateHajzri();
+  });
+  document.getElementById('markAllAbsentBtn').addEventListener('click', () => {
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      if (row.style.display === 'none') return;
+      row.querySelector('.row-check').checked = false;
+      row.querySelector('.shift-select').value = 'ABSENT';
+    });
+    recalculateHajzri();
+  });
+
+  // Search & Filter Type
+  const searchInput = document.getElementById('searchLabourInput');
+  const typeSelect = document.getElementById('filterTypeSelect');
+  function applyFilter() {
+    const q = searchInput.value.trim().toLowerCase();
+    const t = typeSelect.value;
+    document.querySelectorAll('.hajzri-row').forEach(row => {
+      const matchName = !q || row.dataset.name.includes(q);
+      const matchType = !t || row.dataset.type === t;
+      row.style.display = (matchName && matchType) ? '' : 'none';
+    });
+    recalculateHajzri();
+  }
+  searchInput.addEventListener('input', applyFilter);
+  typeSelect.addEventListener('change', applyFilter);
+  document.getElementById('resetFilterBtn').addEventListener('click', () => {
+    searchInput.value = '';
+    typeSelect.value = '';
+    applyFilter();
+  });
+
+  // Barcode camera scanner
+  const toggleCamBtn = document.getElementById('toggleCamScanBtn');
+  const closeCamBtn = document.getElementById('closeCamScanBtn');
+  const qrBox = document.getElementById('qrReaderBox');
+  const barcodeInput = document.getElementById('barcodeInput');
+  const scanForm = document.getElementById('barcodeScanForm');
+  let html5Qr = null;
+
+  if (toggleCamBtn) {
+    toggleCamBtn.addEventListener('click', () => {
+      qrBox.classList.remove('d-none');
+      html5Qr = new Html5Qrcode("qrReader");
+      html5Qr.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 120 } },
+        (decodedText) => {
+          barcodeInput.value = decodedText.trim();
+          html5Qr.stop().then(() => {
+            qrBox.classList.add('d-none');
+            scanForm.submit();
+          });
+        }
+      ).catch(() => {
+        alert("Could not open camera. You can still scan with a USB/Bluetooth barcode scanner or type PAT-0001.");
+        qrBox.classList.add('d-none');
+      });
+    });
+
+    closeCamBtn.addEventListener('click', () => {
+      if (html5Qr) html5Qr.stop().finally(() => qrBox.classList.add('d-none'));
+      else qrBox.classList.add('d-none');
+    });
+  }
+
+  recalculateHajzri();
+</script>
+{% endblock %}

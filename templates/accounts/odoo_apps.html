@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Apps - Payroll 2.0 (Odoo UI){% endblock %}
+
+{% block content %}
+<div class="py-4 mx-auto" style="max-width: 980px;">
+  <div class="text-center mb-4">
+    <span class="badge bg-purple-lt mb-2">ODOO WORKSPACE &bull; {% if user.is_superadmin_role %}SUPERADMIN{% elif user.is_admin_role %}ADMIN{% else %}SUPERVISOR{% endif %}</span>
+    <h2 class="h1 mb-1">Payroll 2.0 Apps</h2>
+    <p class="text-muted small">Select any module to open</p>
+  </div>
+
+  <div class="row row-cards g-3">
+    {% if user.is_admin_role %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'admin_dashboard' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-purple text-white rounded-3 mb-2"><i class="ti ti-layout-dashboard fs-1"></i></span>
+          <div class="fw-bold small">Dashboard</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'labour_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-teal text-white rounded-3 mb-2"><i class="ti ti-users fs-1"></i></span>
+          <div class="fw-bold small">Workers</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'labour_cards' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-blue text-white rounded-3 mb-2"><i class="ti ti-id-badge-2 fs-1"></i></span>
+          <div class="fw-bold small">ID Cards</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'admin_attendance_cards' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-pink text-white rounded-3 mb-2"><i class="ti ti-file-text fs-1"></i></span>
+          <div class="fw-bold small">Workman Cards</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'bank_upi_transfers' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-green text-white rounded-3 mb-2"><i class="ti ti-send fs-1"></i></span>
+          <div class="fw-bold small">Transfers</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'monthly_summary' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-indigo text-white rounded-3 mb-2"><i class="ti ti-chart-bar fs-1"></i></span>
+          <div class="fw-bold small">Monthly Wages</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'advance_record' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-orange text-white rounded-3 mb-2"><i class="ti ti-cash fs-1"></i></span>
+          <div class="fw-bold small">Advances</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'expense_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-yellow text-white rounded-3 mb-2"><i class="ti ti-receipt fs-1"></i></span>
+          <div class="fw-bold small">Expenses</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'challan_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-cyan text-white rounded-3 mb-2"><i class="ti ti-file-invoice fs-1"></i></span>
+          <div class="fw-bold small">Challans</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'project_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-azure text-white rounded-3 mb-2"><i class="ti ti-building-skyscraper fs-1"></i></span>
+          <div class="fw-bold small">Projects</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'project_pnl' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-lime text-white rounded-3 mb-2"><i class="ti ti-chart-pie fs-1"></i></span>
+          <div class="fw-bold small">Project P&amp;L</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'work_progress_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-teal text-white rounded-3 mb-2"><i class="ti ti-progress-check fs-1"></i></span>
+          <div class="fw-bold small">Work Status</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'project_plan_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-purple text-white rounded-3 mb-2"><i class="ti ti-map fs-1"></i></span>
+          <div class="fw-bold small">Site Plans</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'supervisor_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-dark text-white rounded-3 mb-2"><i class="ti ti-user-shield fs-1"></i></span>
+          <div class="fw-bold small">Supervisors</div>
+        </div></a>
+      </div>
+      {% if user.is_superadmin_role %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'admin_list' %}" class="card card-link text-center h-100 border-warning"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-warning text-dark rounded-3 mb-2"><i class="ti ti-crown fs-1"></i></span>
+          <div class="fw-bold small">Superadmin</div>
+        </div></a>
+      </div>
+      {% endif %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="https://mtsdecor.jagkai.com/login" target="_blank" rel="noopener noreferrer" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-red text-white rounded-3 mb-2"><i class="ti ti-ruler-measure fs-1"></i></span>
+          <div class="fw-bold small">Measurement Sheet</div>
+        </div></a>
+      </div>
+    {% else %}
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'supervisor_dashboard' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-purple text-white rounded-3 mb-2"><i class="ti ti-layout-dashboard fs-1"></i></span>
+          <div class="fw-bold small">Dashboard</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'daily_attendance' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-teal text-white rounded-3 mb-2"><i class="ti ti-checklist fs-1"></i></span>
+          <div class="fw-bold small">Daily Hajzri</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'attendance_sheet' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-blue text-white rounded-3 mb-2"><i class="ti ti-calendar-stats fs-1"></i></span>
+          <div class="fw-bold small">Attendance Sheet</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'wage_report' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-green text-white rounded-3 mb-2"><i class="ti ti-currency-rupee fs-1"></i></span>
+          <div class="fw-bold small">Wage Report</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'monthly_summary' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-indigo text-white rounded-3 mb-2"><i class="ti ti-chart-bar fs-1"></i></span>
+          <div class="fw-bold small">Monthly Summary</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'work_progress_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-orange text-white rounded-3 mb-2"><i class="ti ti-progress-check fs-1"></i></span>
+          <div class="fw-bold small">Work Status</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="{% url 'project_plan_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-cyan text-white rounded-3 mb-2"><i class="ti ti-map fs-1"></i></span>
+          <div class="fw-bold small">Site Plans</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3">
+        <a href="https://mtsdecor.jagkai.com/login" target="_blank" rel="noopener noreferrer" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-red text-white rounded-3 mb-2"><i class="ti ti-ruler-measure fs-1"></i></span>
+          <div class="fw-bold small">Measurement Sheet</div>
+        </div></a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
