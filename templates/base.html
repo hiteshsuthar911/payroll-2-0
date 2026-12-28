@@ -21,14 +21,35 @@
     body { background-color: #f0f0f4; color: #111827; }
     .app-topbar { background-color: #714B67; border-bottom: 1px solid rgba(255,255,255,0.12); min-height: 52px; }
     .app-subnav { background-color: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-    .app-subnav .nav-link { color: #4b5563; font-weight: 500; font-size: 0.875rem; border-radius: 6px; padding: 0.45rem 0.75rem; border-bottom: 2px solid transparent; }
-    .app-subnav .nav-link:hover { color: #714B67; background-color: #faf7f9; }
+    .app-subnav .nav-link {
+      color: #4b5563;
+      font-weight: 500;
+      font-size: 0.875rem;
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      border-bottom: 2px solid transparent;
+      transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .app-subnav .nav-link:hover, .app-subnav .nav-item.dropdown:hover > .nav-link {
+      color: #714B67;
+      background-color: #faf7f9;
+      border-bottom-color: rgba(113, 75, 103, 0.35);
+    }
     .app-subnav .nav-item.active > .nav-link {
       background-color: transparent;
       color: #714B67;
       font-weight: 600;
       border-bottom: 2px solid #714B67;
       border-radius: 6px 6px 0 0;
+    }
+    .app-subnav .dropdown-item { transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease; }
+    .app-subnav .dropdown-item:hover { background-color: #f8f5f7; color: #714B67; padding-left: 1rem; }
+    @media (min-width: 768px) {
+      .app-subnav .nav-item.dropdown:hover > .dropdown-menu {
+        display: block;
+        margin-top: 0;
+      }
     }
     .btn-primary { background-color: #714B67; border-color: #714B67; }
     .btn-primary:hover, .btn-primary:focus { background-color: #5d3d55; border-color: #5d3d55; }
