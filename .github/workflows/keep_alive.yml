@@ -1,0 +1,16 @@
+name: Keep Render Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render web service
+        run: |
+          URL="${{ vars.KEEP_ALIVE_URL || 'https://payrollsystem.jagkai.com/healthz/' }}"
+          echo "Pinging $URL"
+          curl -fsSL --max-time 60 "$URL" || true
