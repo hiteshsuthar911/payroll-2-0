@@ -99,7 +99,14 @@ WSGI_APPLICATION = 'patroll.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-DATABASE_URL = os.environ.get('DATABASE_URL')
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip().strip("'\"")
+if DATABASE_URL.startswith('psql '):
+    DATABASE_URL = DATABASE_URL[5:].strip().strip("'\"")
+if DATABASE_URL.startswith('DATABASE_URL='):
+    DATABASE_URL = DATABASE_URL.split('=', 1)[1].strip().strip("'\"")
+if DATABASE_URL.startswith('://'):
+    DATABASE_URL = 'postgresql' + DATABASE_URL
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, ssl_require=True)
