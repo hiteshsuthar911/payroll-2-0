@@ -19,14 +19,16 @@
       --odoo-teal: #017E84;
     }
     body { background-color: #f0f0f4; color: #111827; }
-    .app-topbar { background-color: #714B67; border-bottom: 1px solid rgba(255,255,255,0.12); }
-    .app-subnav { background-color: #ffffff; border-bottom: 1px solid #dee2e6; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-    .app-subnav .nav-link { color: #374151; font-weight: 500; border-radius: 6px; padding: 0.4rem 0.75rem; }
-    .app-subnav .nav-link:hover { color: #714B67; background-color: #f8f5f7; }
+    .app-topbar { background-color: #714B67; border-bottom: 1px solid rgba(255,255,255,0.12); min-height: 52px; }
+    .app-subnav { background-color: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .app-subnav .nav-link { color: #4b5563; font-weight: 500; font-size: 0.875rem; border-radius: 6px; padding: 0.45rem 0.75rem; border-bottom: 2px solid transparent; }
+    .app-subnav .nav-link:hover { color: #714B67; background-color: #faf7f9; }
     .app-subnav .nav-item.active > .nav-link {
-      background-color: #f3ecf1;
+      background-color: transparent;
       color: #714B67;
       font-weight: 600;
+      border-bottom: 2px solid #714B67;
+      border-radius: 6px 6px 0 0;
     }
     .btn-primary { background-color: #714B67; border-color: #714B67; }
     .btn-primary:hover, .btn-primary:focus { background-color: #5d3d55; border-color: #5d3d55; }
@@ -109,11 +111,11 @@
           </div>
         </h1>
 
-        <div class="navbar-nav flex-row flex-nowrap order-md-last align-items-center gap-1 gap-sm-2">
+        <div class="navbar-nav flex-row flex-nowrap order-md-last align-items-center gap-2">
           <form method="get" action="{% url 'global_search' %}" class="d-none d-lg-flex">
             <div class="input-icon">
-              <span class="input-icon-addon"><i class="ti ti-search text-muted"></i></span>
-              <input type="text" name="q" value="{{ request.GET.q|default:'' }}" class="form-control form-control-sm bg-white text-dark border-0 rounded-pill shadow-sm ps-5 pe-3" style="min-width: 210px;" placeholder="Search worker, challan...">
+              <span class="input-icon-addon"><i class="ti ti-search text-white opacity-75"></i></span>
+              <input type="text" name="q" value="{{ request.GET.q|default:'' }}" class="form-control form-control-sm text-white border border-white border-opacity-25 ps-5 pe-3" style="min-width: 210px; background: rgba(255,255,255,0.12);" placeholder="Search worker, challan...">
             </div>
           </form>
           <button type="button" class="btn btn-sm text-white border border-white border-opacity-25 d-inline-flex align-items-center gap-2 px-2 px-sm-3" style="background: rgba(255,255,255,0.1);" data-bs-toggle="modal" data-bs-target="#quickNavModal" title="Go to page (⌘K)">
@@ -121,22 +123,47 @@
             <span class="d-none d-xl-inline">Go to...</span>
             <span class="opacity-75 small d-none d-sm-inline">⌘K</span>
           </button>
-          <button type="button" id="themeToggleBtn" class="btn btn-sm btn-icon rounded-circle text-white border border-white border-opacity-25" style="background: rgba(255,255,255,0.12);" title="Toggle Dark / Light Mode">
-            <i class="ti ti-moon" id="themeToggleIcon"></i>
-          </button>
-          <div class="d-flex align-items-center gap-1 gap-sm-2 rounded-pill px-1 px-sm-2 py-1 border border-white border-opacity-25" style="background: rgba(255,255,255,0.12);">
-            <span class="avatar avatar-xs rounded-circle bg-white text-dark fw-bold d-none d-sm-inline-flex">{{ user.username|slice:":1"|upper }}</span>
-            <span class="text-white small fw-medium d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span>
-            <span class="badge rounded-pill {% if user.is_superadmin_role %}bg-warning text-dark{% elif user.is_admin_role %}bg-azure text-white{% else %}bg-green text-white{% endif %}">
-              {% if user.is_superadmin_role %}Superadmin{% elif user.is_admin_role %}Admin{% else %}Supervisor{% endif %}
-            </span>
+          <div class="nav-item dropdown">
+            <a href="#" class="nav-link d-flex lh-1 text-white p-1 align-items-center gap-2" data-bs-toggle="dropdown" aria-label="Open user menu">
+              {% if user.photo %}
+                <span class="avatar avatar-sm rounded-circle border border-white border-opacity-50" style="background-image: url({{ user.photo.url }})"></span>
+              {% else %}
+                <span class="avatar avatar-sm rounded-circle bg-white text-dark fw-bold">{{ user.username|slice:":1"|upper }}</span>
+              {% endif %}
+              <div class="d-none d-sm-block ps-1 text-start">
+                <div class="small fw-semibold">{{ user.get_full_name|default:user.username }}</div>
+                <div class="opacity-75" style="font-size: 11px;">
+                  {% if user.is_superadmin_role %}Superadmin{% elif user.is_admin_role %}Admin{% else %}Supervisor{% endif %}
+                </div>
+              </div>
+              <i class="ti ti-chevron-down small opacity-75 d-none d-sm-inline"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+              <div class="dropdown-header">
+                <div class="fw-bold text-dark">{{ user.get_full_name|default:user.username }}</div>
+                <div class="small text-muted">@{{ user.username }} &bull; {% if user.is_superadmin_role %}Superadmin{% elif user.is_admin_role %}Admin{% else %}Supervisor{% endif %}</div>
+              </div>
+              <a href="{% url 'my_profile' %}" class="dropdown-item">
+                <i class="ti ti-user-circle me-2 text-primary"></i>My Profile
+              </a>
+              <a href="{% url 'odoo_apps' %}" class="dropdown-item">
+                <i class="ti ti-apps me-2 text-purple"></i>Apps Launcher
+              </a>
+              <a href="{% url 'force_password_change' %}" class="dropdown-item">
+                <i class="ti ti-lock-cog me-2 text-muted"></i>Change Password
+              </a>
+              <button type="button" id="themeToggleBtn" class="dropdown-item">
+                <i class="ti ti-moon me-2 text-muted" id="themeToggleIcon"></i>Toggle Dark / Light Mode
+              </button>
+              <div class="dropdown-divider"></div>
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger">
+                  <i class="ti ti-logout me-2"></i>Sign Out
+                </button>
+              </form>
+            </div>
           </div>
-          <form method="post" action="{% url 'logout' %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-light rounded-pill fw-medium px-2 px-sm-3" title="Logout">
-              <i class="ti ti-logout me-sm-1"></i><span class="d-none d-sm-inline">Logout</span>
-            </button>
-          </form>
         </div>
       </div>
     </header>
@@ -366,6 +393,12 @@
           <div class="quick-group mb-3">
             <div class="subheader mb-2">Workspace &amp; Portals</div>
             <div class="row g-2">
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'my_profile' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-blue-lt text-blue"><i class="ti ti-user-circle"></i></span>
+                  <div><div class="fw-bold small">My Profile</div><div class="text-muted" style="font-size:11px;">Account, address &amp; permissions</div></div>
+                </a>
+              </div>
               <div class="col-12 col-sm-6 quick-item">
                 <a href="{% url 'odoo_apps' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
                   <span class="avatar avatar-sm bg-purple-lt text-purple"><i class="ti ti-apps"></i></span>

@@ -7,6 +7,7 @@ urlpatterns = [
     path('', views.home_portal, name='home'),
     path('portal-redirect/', views.portal_redirect, name='portal_redirect'),
     path('apps/', views.odoo_apps, name='odoo_apps'),
+    path('profile/', views.my_profile, name='my_profile'),
     path('login/', views.PortalLoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('forgot-password/', views.forgot_password_request, name='forgot_password'),

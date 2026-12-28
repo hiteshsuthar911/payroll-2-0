@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Payroll 2.0{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle">Account &amp; Role Details</div>
+      <h2 class="page-title"><i class="ti ti-user-circle me-2 text-primary"></i>My Profile</h2>
+    </div>
+    <div class="col-auto ms-auto d-flex flex-wrap gap-2">
+      <a href="{% url 'force_password_change' %}" class="btn btn-outline-primary">
+        <i class="ti ti-lock-cog me-1"></i>Change Password
+      </a>
+      <a href="{% url 'odoo_apps' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-apps me-1"></i>Apps
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row row-cards">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center p-4">
+        {% if profile_user.photo %}
+          <span class="avatar avatar-xl rounded-circle mb-3 border" style="background-image: url({{ profile_user.photo.url }})"></span>
+        {% else %}
+          <span class="avatar avatar-xl rounded-circle bg-purple-lt text-purple fw-bold fs-1 mb-3">
+            {{ profile_user.username|slice:":2"|upper }}
+          </span>
+        {% endif %}
+        <h3 class="mb-1 fw-bold">{{ profile_user.get_full_name|default:profile_user.username }}</h3>
+        <div class="text-muted small mb-2">@{{ profile_user.username }}</div>
+        <div class="mb-3">
+          {% if profile_user.is_superadmin_role %}
+            <span class="badge bg-warning text-dark px-3 py-2"><i class="ti ti-crown me-1"></i>Superadmin</span>
+          {% elif profile_user.is_admin_role %}
+            <span class="badge bg-blue-lt px-3 py-2"><i class="ti ti-shield-lock me-1"></i>Admin</span>
+          {% else %}
+            <span class="badge bg-green-lt px-3 py-2"><i class="ti ti-user-check me-1"></i>Supervisor</span>
+          {% endif %}
+          {% if profile_user.is_active %}
+            <span class="badge bg-green-lt px-2 py-2 ms-1">Active</span>
+          {% else %}
+            <span class="badge bg-red-lt px-2 py-2 ms-1">Inactive</span>
+          {% endif %}
+        </div>
+        <div class="border-top pt-3 text-start small">
+          <div class="d-flex justify-content-between py-1">
+            <span class="text-muted">Employee / ID Code</span>
+            <span class="fw-bold">{{ profile_user.employee_code|default:"-" }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-1">
+            <span class="text-muted">Designation / Site</span>
+            <span class="fw-bold">{{ profile_user.site_name|default:"-" }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-1">
+            <span class="text-muted">Assigned Project</span>
+            <span class="fw-bold">{{ profile_user.assigned_project.name|default:"All Projects" }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-1">
+            <span class="text-muted">Joining Date</span>
+            <span class="fw-bold">{{ profile_user.joining_date|date:"d M Y"|default:"-" }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-1">
+            <span class="text-muted">Monthly Salary</span>
+            <span class="fw-bold text-success">₹{{ profile_user.monthly_salary }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-id me-2 text-primary"></i>Contact &amp; Identity Information</h3>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="subheader">Full Name</div>
+            <div class="fw-medium">{{ profile_user.get_full_name|default:"-" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="subheader">Email Address</div>
+            <div class="fw-medium">{{ profile_user.email|default:"-" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="subheader">Mobile No</div>
+            <div class="fw-medium">{{ profile_user.phone|default:"-" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="subheader">Alternate Phone</div>
+            <div class="fw-medium">{{ profile_user.alternate_phone|default:"-" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="subheader">Aadhaar Card Number</div>
+            <div class="fw-medium">{{ profile_user.aadhaar_number|default:"-" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="subheader">Last Login</div>
+            <div class="fw-medium">{{ profile_user.last_login|date:"d M Y, h:i A"|default:"-" }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-map-pin me-2 text-primary"></i>Address Details</h3>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="subheader">House / Street / Landmark</div>
+            <div class="fw-medium">{{ profile_user.address|default:"-" }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="subheader">City / Village</div>
+            <div class="fw-medium">{{ profile_user.city|default:"-" }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="subheader">Taluka / Tehsil</div>
+            <div class="fw-medium">{{ profile_user.taluka|default:"-" }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="subheader">District</div>
+            <div class="fw-medium">{{ profile_user.district|default:"-" }}</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="subheader">State &amp; PIN</div>
+            <div class="fw-medium">{{ profile_user.state|default:"-" }}{% if profile_user.pincode %} - {{ profile_user.pincode }}{% endif %}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-shield-check me-2 text-primary"></i>Portal Permissions &amp; Scope</h3>
+      </div>
+      <div class="card-body">
+        {% if profile_user.is_superadmin_role %}
+          <span class="badge bg-warning-lt text-warning p-2">Full Superadmin Access — All Portals, Admin Management &amp; Approvals</span>
+        {% elif profile_user.is_admin_role %}
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge {% if profile_user.can_manage_labour %}bg-green-lt{% else %}bg-secondary-lt text-muted{% endif %} p-2">
+              <i class="ti {% if profile_user.can_manage_labour %}ti-check{% else %}ti-x{% endif %} me-1"></i>Labour &amp; Cards
+            </span>
+            <span class="badge {% if profile_user.can_manage_payroll %}bg-green-lt{% else %}bg-secondary-lt text-muted{% endif %} p-2">
+              <i class="ti {% if profile_user.can_manage_payroll %}ti-check{% else %}ti-x{% endif %} me-1"></i>Payroll &amp; Transfers
+            </span>
+            <span class="badge {% if profile_user.can_manage_finance %}bg-green-lt{% else %}bg-secondary-lt text-muted{% endif %} p-2">
+              <i class="ti {% if profile_user.can_manage_finance %}ti-check{% else %}ti-x{% endif %} me-1"></i>Advances, Expenses &amp; Challans
+            </span>
+            <span class="badge {% if profile_user.can_manage_projects %}bg-green-lt{% else %}bg-secondary-lt text-muted{% endif %} p-2">
+              <i class="ti {% if profile_user.can_manage_projects %}ti-check{% else %}ti-x{% endif %} me-1"></i>Projects &amp; P&amp;L
+            </span>
+            <span class="badge {% if profile_user.can_manage_supervisors %}bg-green-lt{% else %}bg-secondary-lt text-muted{% endif %} p-2">
+              <i class="ti {% if profile_user.can_manage_supervisors %}ti-check{% else %}ti-x{% endif %} me-1"></i>Manage Supervisors
+            </span>
+          </div>
+        {% else %}
+          <div class="d-flex flex-wrap gap-3 small">
+            <div><span class="text-muted">Portal:</span> <strong>Supervisor (Daily Hajzri, Sheets, Wage Report, Work Status, Site Plans)</strong></div>
+            <div><span class="text-muted">Assigned Active Labours:</span> <strong>{{ assigned_labour_count }}</strong></div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -159,6 +159,16 @@ def odoo_apps(request):
     return render(request, 'accounts/odoo_apps.html')
 
 
+@login_required
+def my_profile(request):
+    user = User.objects.select_related('assigned_project').get(pk=request.user.pk)
+    assigned_labour_count = Labour.objects.filter(assigned_supervisor=user, is_active=True).count() if user.is_supervisor_role else 0
+    return render(request, 'accounts/my_profile.html', {
+        'profile_user': user,
+        'assigned_labour_count': assigned_labour_count,
+    })
+
+
 @admin_required
 def admin_dashboard(request):
     today = timezone.localdate()
@@ -301,6 +311,40 @@ def supervisor_dashboard(request):
         supervisor=request.user if has_assigned else None,
     )
 
+    attendance_pct = int(((present_count + half_count) / total_labour) * 100) if total_labour else 0
+
+    week_start = today - timedelta(days=6)
+    day_counts = {}
+    for row in (
+        Attendance.objects.filter(date__range=(week_start, today), labour__in=labours)
+        .values('date', 'status')
+        .annotate(c=Count('id'))
+    ):
+        day_counts[(row['date'], row['status'])] = row['c']
+
+    chart_labels = []
+    chart_present = []
+    chart_absent = []
+    for offset in range(6, -1, -1):
+        d = today - timedelta(days=offset)
+        chart_labels.append(d.strftime('%d %b'))
+        present_c = (
+            day_counts.get((d, Attendance.STATUS_PRESENT), 0)
+            + day_counts.get((d, Attendance.STATUS_HALF), 0)
+            + day_counts.get((d, Attendance.STATUS_ONE_HALF), 0)
+        )
+        chart_present.append(present_c)
+        chart_absent.append(day_counts.get((d, Attendance.STATUS_ABSENT), 0))
+
+    recent_attendance = (
+        Attendance.objects.filter(date=today, labour__in=labours)
+        .select_related('labour', 'project')
+        .order_by('-updated_at')[:8]
+    )
+    recent_progress = WorkProgress.objects.select_related('project')[:5]
+    ongoing_tasks = WorkProgress.objects.filter(status=WorkProgress.STATUS_ONGOING).count()
+    completed_tasks = WorkProgress.objects.filter(status=WorkProgress.STATUS_COMPLETED).count()
+
     return render(request, 'accounts/supervisor_dashboard.html', {
         'today': today,
         'total_labour': total_labour,
@@ -308,7 +352,15 @@ def supervisor_dashboard(request):
         'half_count': half_count,
         'absent_count': absent_count,
         'unmarked_count': unmarked_count,
+        'attendance_pct': attendance_pct,
         'totals': totals,
+        'recent_attendance': recent_attendance,
+        'recent_progress': recent_progress,
+        'ongoing_tasks': ongoing_tasks,
+        'completed_tasks': completed_tasks,
+        'chart_labels_json': json.dumps(chart_labels),
+        'chart_present_json': json.dumps(chart_present),
+        'chart_absent_json': json.dumps(chart_absent),
     })
 
 

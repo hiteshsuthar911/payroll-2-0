@@ -3,20 +3,27 @@
 {% block title %}Supervisor Dashboard - Payroll 2.0{% endblock %}
 
 {% block content %}
-<div class="card border-0 text-white mb-4" style="background: linear-gradient(135deg, #064e3b 0%, #059669 100%);">
+<div class="card border-0 text-white mb-4" style="background: linear-gradient(135deg, #0f5132 0%, #017E84 100%);">
   <div class="card-body p-4">
     <div class="row align-items-center g-3">
       <div class="col">
         <div class="small text-uppercase opacity-75 fw-bold mb-1">Supervisor Portal &bull; {{ today|date:"l, d M Y" }}</div>
-        <h2 class="h1 mb-1 text-white">Site Operations Overview</h2>
+        <h2 class="h1 mb-1 text-white">Site Operations &amp; Hajzri Command Center</h2>
         <div class="opacity-75 small">
-          Assigned Workers: <strong>{{ total_labour }}</strong> &bull; Present Today: <strong>{{ present_count }}</strong> &bull; Unmarked: <strong>{{ unmarked_count }}</strong>
+          Today's attendance: <strong>{{ present_count|add:half_count }} / {{ total_labour }}</strong> workers ({{ attendance_pct }}%) &bull;
+          Site: <strong>{{ user.assigned_project.name|default:user.site_name|default:"All Sites" }}</strong>
         </div>
       </div>
       <div class="col-12 col-md-auto ms-auto d-print-none">
         <div class="d-flex flex-wrap gap-2">
           <a href="{% url 'daily_attendance' %}" class="btn btn-light fw-bold">
             <i class="ti ti-checklist me-1"></i>Mark Daily Hajzri
+          </a>
+          <a href="{% url 'attendance_sheet' %}" class="btn btn-outline-light">
+            <i class="ti ti-calendar-stats me-1"></i>Attendance Sheet
+          </a>
+          <a href="{% url 'wage_report' %}" class="btn btn-outline-light">
+            <i class="ti ti-currency-rupee me-1"></i>Wage Report
           </a>
           <a href="{% url 'work_progress_list' %}" class="btn btn-outline-light">
             <i class="ti ti-progress-check me-1"></i>Log Work Status
@@ -29,7 +36,7 @@
 
 <div class="row row-deck row-cards mb-4">
   <div class="col-sm-6 col-lg-3">
-    <div class="card">
+    <a href="{% url 'daily_attendance' %}" class="card card-link">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-blue-lt text-blue me-3"><i class="ti ti-users fs-2"></i></span>
@@ -38,12 +45,15 @@
             <div class="h2 mb-0">{{ total_labour }}</div>
           </div>
         </div>
-        <div class="text-muted small">{{ unmarked_count }} unmarked today</div>
+        <div class="progress progress-sm mb-1">
+          <div class="progress-bar bg-blue" style="width: {{ attendance_pct }}%"></div>
+        </div>
+        <div class="text-muted small">{{ unmarked_count }} unmarked today ({{ attendance_pct }}% marked)</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-sm-6 col-lg-3">
-    <div class="card">
+    <a href="{% url 'attendance_sheet' %}" class="card card-link">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-green-lt text-green me-3"><i class="ti ti-user-check fs-2"></i></span>
@@ -52,84 +62,180 @@
             <div class="h2 mb-0 text-success">{{ present_count }}</div>
           </div>
         </div>
-        <div class="text-muted small">Half day: {{ half_count }}</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center mb-2">
-          <span class="avatar bg-red-lt text-red me-3"><i class="ti ti-user-x fs-2"></i></span>
-          <div>
-            <div class="subheader">Absent Today</div>
-            <div class="h2 mb-0 text-danger">{{ absent_count }}</div>
-          </div>
-        </div>
-        <div class="text-muted small"><a href="{% url 'attendance_sheet' %}">Open Attendance Sheet</a></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center mb-2">
-          <span class="avatar bg-purple-lt text-purple me-3"><i class="ti ti-currency-rupee fs-2"></i></span>
-          <div>
-            <div class="subheader">Monthly Wages</div>
-            <div class="h2 mb-0">₹{{ totals.total_gross }}</div>
-          </div>
-        </div>
-        <div class="text-muted small"><a href="{% url 'wage_report' %}">View Wage Report</a></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="row row-cards">
-  <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'daily_attendance' %}" class="card card-link">
-      <div class="card-body d-flex align-items-center">
-        <span class="avatar bg-primary text-white me-3"><i class="ti ti-checklist"></i></span>
-        <div>
-          <div class="fw-bold">Daily Hajzri</div>
-          <div class="text-muted small">Mark attendance &amp; OT</div>
-        </div>
+        <div class="text-muted small">Half day: {{ half_count }} &bull; Absent: <strong class="text-danger">{{ absent_count }}</strong></div>
       </div>
     </a>
   </div>
   <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'attendance_sheet' %}" class="card card-link">
-      <div class="card-body d-flex align-items-center">
-        <span class="avatar bg-azure text-white me-3"><i class="ti ti-calendar-stats"></i></span>
-        <div>
-          <div class="fw-bold">Attendance Sheet</div>
-          <div class="text-muted small">Print Workman Cards</div>
+    <a href="{% url 'wage_report' %}" class="card card-link">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-purple-lt text-purple me-3"><i class="ti ti-currency-rupee fs-2"></i></span>
+          <div>
+            <div class="subheader">Monthly Gross Wages</div>
+            <div class="h2 mb-0">₹{{ totals.total_gross }}</div>
+          </div>
         </div>
+        <div class="text-muted small">Advances: ₹{{ totals.total_advances }} &bull; Bal: <strong>₹{{ totals.total_balance }}</strong></div>
       </div>
     </a>
   </div>
   <div class="col-sm-6 col-lg-3">
     <a href="{% url 'work_progress_list' %}" class="card card-link">
-      <div class="card-body d-flex align-items-center">
-        <span class="avatar bg-green text-white me-3"><i class="ti ti-progress-check"></i></span>
-        <div>
-          <div class="fw-bold">Work Status</div>
-          <div class="text-muted small">Log tasks &amp; site photos</div>
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="avatar bg-teal-lt text-teal me-3"><i class="ti ti-progress-check fs-2"></i></span>
+          <div>
+            <div class="subheader">Site Work Tasks</div>
+            <div class="h2 mb-0">{{ ongoing_tasks }} <span class="fs-5 text-muted fw-normal">Ongoing</span></div>
+          </div>
         </div>
-      </div>
-    </a>
-  </div>
-  <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'project_plan_list' %}" class="card card-link">
-      <div class="card-body d-flex align-items-center">
-        <span class="avatar bg-indigo text-white me-3"><i class="ti ti-map"></i></span>
-        <div>
-          <div class="fw-bold">Site Plans</div>
-          <div class="text-muted small">View drawings &amp; PDFs</div>
-        </div>
+        <div class="text-muted small">Completed tasks: <strong class="text-success">{{ completed_tasks }}</strong></div>
       </div>
     </a>
   </div>
 </div>
+
+<div class="row row-deck row-cards mb-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-chart-bar me-2 text-primary"></i>7-Day Site Attendance Trend</h3>
+      </div>
+      <div class="card-body">
+        <div id="supAttendanceChart" style="min-height: 260px;"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-chart-pie me-2 text-primary"></i>Today's Attendance Mix</h3>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <div id="supMixChart" style="min-height: 260px; width: 100%;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-checklist me-2 text-success"></i>Today's Marked Attendance</h3>
+        <div class="card-actions">
+          <a href="{% url 'daily_attendance' %}" class="btn btn-sm btn-outline-primary">Mark More</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th>Worker</th>
+              <th>Site</th>
+              <th>Status</th>
+              <th class="text-end">Wage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in recent_attendance %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ att.labour.full_name }}</div>
+                <div class="small text-muted">{{ att.labour.trade_role }}</div>
+              </td>
+              <td class="small text-muted">{{ att.project.name|default:"General" }}</td>
+              <td>
+                {% if att.status == 'PRESENT' %}<span class="badge bg-green-lt">Full Day</span>
+                {% elif att.status == 'HALF' %}<span class="badge bg-yellow-lt">Half Day</span>
+                {% elif att.status == 'ONE_HALF' %}<span class="badge bg-blue-lt">1.5 Day</span>
+                {% else %}<span class="badge bg-red-lt">Absent</span>{% endif %}
+              </td>
+              <td class="text-end fw-medium">₹{{ att.wage_earned }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No attendance marked yet for today.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-progress-check me-2 text-teal"></i>Recent Site Work Progress</h3>
+        <div class="card-actions">
+          <a href="{% url 'work_progress_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Project</th>
+              <th>Status</th>
+              <th class="text-end">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wp in recent_progress %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ wp.task_name }}</div>
+                <div class="small text-muted">{{ wp.step_name|default:"-" }}</div>
+              </td>
+              <td class="small">{{ wp.project.name }}</td>
+              <td>
+                {% if wp.status == 'COMPLETED' %}<span class="badge bg-green-lt">Completed</span>
+                {% elif wp.status == 'ONGOING' %}<span class="badge bg-blue-lt">Ongoing</span>
+                {% else %}<span class="badge bg-yellow-lt">Pending</span>{% endif %}
+              </td>
+              <td class="text-end small text-muted">{{ wp.work_date|date:"d M" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No work progress logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+  const supLabels = {{ chart_labels_json|safe }};
+  const supPresent = {{ chart_present_json|safe }};
+  const supAbsent = {{ chart_absent_json|safe }};
+
+  if (document.getElementById('supAttendanceChart')) {
+    new ApexCharts(document.getElementById('supAttendanceChart'), {
+      chart: { type: 'bar', height: 260, toolbar: { show: false } },
+      series: [
+        { name: 'Present / Half', data: supPresent },
+        { name: 'Absent', data: supAbsent }
+      ],
+      colors: ['#017E84', '#e03131'],
+      xaxis: { categories: supLabels },
+      plotOptions: { bar: { borderRadius: 4, columnWidth: '48%' } },
+      dataLabels: { enabled: false },
+      legend: { position: 'bottom' }
+    }).render();
+  }
+
+  if (document.getElementById('supMixChart')) {
+    new ApexCharts(document.getElementById('supMixChart'), {
+      chart: { type: 'donut', height: 260 },
+      series: [{{ present_count }}, {{ half_count }}, {{ absent_count }}, {{ unmarked_count }}],
+      labels: ['Present', 'Half Day', 'Absent', 'Unmarked'],
+      colors: ['#2fb344', '#f59f00', '#d63939', '#adb5bd'],
+      legend: { position: 'bottom' },
+      dataLabels: { enabled: true }
+    }).render();
+  }
+</script>
 {% endblock %}
