@@ -45,12 +45,6 @@
     }
     .app-subnav .dropdown-item { transition: background-color 0.15s ease, color 0.15s ease, padding-left 0.15s ease; }
     .app-subnav .dropdown-item:hover { background-color: #f8f5f7; color: #714B67; padding-left: 1rem; }
-    @media (min-width: 768px) {
-      .app-subnav .nav-item.dropdown:hover > .dropdown-menu {
-        display: block;
-        margin-top: 0;
-      }
-    }
     .btn-primary { background-color: #714B67; border-color: #714B67; }
     .btn-primary:hover, .btn-primary:focus { background-color: #5d3d55; border-color: #5d3d55; }
     .btn-outline-primary { color: #714B67; border-color: #714B67; }
@@ -750,6 +744,26 @@
             else window.location.href = link.href;
           }
         }
+      });
+    }
+
+    // Desktop hover-to-open dropdowns on subnav (uses Bootstrap Dropdown API with 120ms grace delay)
+    if (window.bootstrap) {
+      document.querySelectorAll('.app-subnav .nav-item.dropdown').forEach(item => {
+        const toggle = item.querySelector('[data-bs-toggle="dropdown"]');
+        if (!toggle) return;
+        let closeTimer = null;
+        item.addEventListener('mouseenter', () => {
+          if (window.innerWidth < 768) return;
+          clearTimeout(closeTimer);
+          bootstrap.Dropdown.getOrCreateInstance(toggle).show();
+        });
+        item.addEventListener('mouseleave', () => {
+          if (window.innerWidth < 768) return;
+          closeTimer = setTimeout(() => {
+            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+          }, 120);
+        });
       });
     }
 
