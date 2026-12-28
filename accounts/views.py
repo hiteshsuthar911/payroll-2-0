@@ -169,12 +169,34 @@ def admin_dashboard(request):
     recent_advances = Advance.objects.select_related('labour')[:5]
     recent_progress = WorkProgress.objects.select_related('project')[:5]
 
+    active_proj_list = list(Project.objects.filter(status=Project.STATUS_ACTIVE)[:5])
+    active_proj_ids = [p.id for p in active_proj_list]
+
+    rec_map = dict(
+        ClientPayment.objects.filter(project_id__in=active_proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    chal_map = dict(
+        Challan.objects.filter(project_id__in=active_proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    exp_map = dict(
+        Expense.objects.filter(project_id__in=active_proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    lab_map = {}
+    for att in Attendance.objects.filter(project_id__in=active_proj_ids).select_related('labour'):
+        lab_map[att.project_id] = lab_map.get(att.project_id, Decimal('0.00')) + att.wage_earned
+
     project_snapshots = []
-    for p in Project.objects.filter(status=Project.STATUS_ACTIVE)[:5]:
-        rec = ClientPayment.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-        l_cost = sum((a.wage_earned for a in Attendance.objects.filter(project=p).select_related('labour')), Decimal('0.00'))
-        c_cost = Challan.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-        e_cost = Expense.objects.filter(project=p).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    for p in active_proj_list:
+        rec = rec_map.get(p.id) or Decimal('0.00')
+        l_cost = lab_map.get(p.id) or Decimal('0.00')
+        c_cost = chal_map.get(p.id) or Decimal('0.00')
+        e_cost = exp_map.get(p.id) or Decimal('0.00')
         t_cost = l_cost + c_cost + e_cost
         project_snapshots.append({
             'project': p,
@@ -183,15 +205,28 @@ def admin_dashboard(request):
             'profit': rec - t_cost,
         })
 
+    week_start = today - timedelta(days=6)
+    day_counts = {}
+    for row in (
+        Attendance.objects.filter(date__range=(week_start, today))
+        .values('date', 'status')
+        .annotate(c=Count('id'))
+    ):
+        day_counts[(row['date'], row['status'])] = row['c']
+
     chart_labels = []
     chart_present = []
     chart_absent = []
     for offset in range(6, -1, -1):
         d = today - timedelta(days=offset)
-        day_qs = Attendance.objects.filter(date=d)
         chart_labels.append(d.strftime('%d %b'))
-        chart_present.append(day_qs.filter(status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_HALF, Attendance.STATUS_ONE_HALF]).count())
-        chart_absent.append(day_qs.filter(status=Attendance.STATUS_ABSENT).count())
+        present_c = (
+            day_counts.get((d, Attendance.STATUS_PRESENT), 0)
+            + day_counts.get((d, Attendance.STATUS_HALF), 0)
+            + day_counts.get((d, Attendance.STATUS_ONE_HALF), 0)
+        )
+        chart_present.append(present_c)
+        chart_absent.append(day_counts.get((d, Attendance.STATUS_ABSENT), 0))
 
     attendance_pct = int((present_today / total_labour) * 100) if total_labour else 0
 

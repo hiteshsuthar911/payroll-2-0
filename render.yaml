@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: "./build.sh"
-    startCommand: "gunicorn patroll.wsgi:application"
+    startCommand: "gunicorn patroll.wsgi:application --workers 2 --threads 4 --timeout 60"
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"

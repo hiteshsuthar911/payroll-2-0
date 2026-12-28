@@ -108,6 +108,28 @@ def project_pnl(request):
     if q:
         projects = projects.filter(Q(name__icontains=q) | Q(client_name__icontains=q))
 
+    proj_list = list(projects)
+    proj_ids = [p.id for p in proj_list]
+
+    rec_map = dict(
+        ClientPayment.objects.filter(project_id__in=proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    chal_map = dict(
+        Challan.objects.filter(project_id__in=proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    exp_map = dict(
+        Expense.objects.filter(project_id__in=proj_ids)
+        .values_list('project_id')
+        .annotate(total=Sum('amount'))
+    )
+    lab_map = {}
+    for att in Attendance.objects.filter(project_id__in=proj_ids).select_related('labour'):
+        lab_map[att.project_id] = lab_map.get(att.project_id, Decimal('0.00')) + att.wage_earned
+
     rows = []
     tot_contract = Decimal('0.00')
     tot_received = Decimal('0.00')
@@ -118,21 +140,11 @@ def project_pnl(request):
     tot_profit = Decimal('0.00')
     tot_pending = Decimal('0.00')
 
-    for p in projects:
-        received = (
-            ClientPayment.objects.filter(project=p).aggregate(total=Sum('amount'))['total']
-            or Decimal('0.00')
-        )
-        atts = Attendance.objects.filter(project=p).select_related('labour')
-        labour_cost = sum((a.wage_earned for a in atts), Decimal('0.00'))
-        challan_cost = (
-            Challan.objects.filter(project=p).aggregate(total=Sum('amount'))['total']
-            or Decimal('0.00')
-        )
-        expense_cost = (
-            Expense.objects.filter(project=p).aggregate(total=Sum('amount'))['total']
-            or Decimal('0.00')
-        )
+    for p in proj_list:
+        received = rec_map.get(p.id) or Decimal('0.00')
+        labour_cost = lab_map.get(p.id) or Decimal('0.00')
+        challan_cost = chal_map.get(p.id) or Decimal('0.00')
+        expense_cost = exp_map.get(p.id) or Decimal('0.00')
         total_cost = labour_cost + challan_cost + expense_cost
         net_profit = received - total_cost
         projected_profit = p.contract_amount - total_cost
