@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <meta name="apple-mobile-web-app-title" content="Payroll 2.0"/>
   <link rel="manifest" href="/manifest.webmanifest"/>
-  <link rel="apple-touch-icon" href="/static/icons/icon-192.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png"/>
   <title>{% block title %}Payroll 2.0 - Payroll System{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,6 +78,10 @@
     .form-control:focus, .form-select:focus {
       border-color: #714B67;
       box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.14);
+    }
+    @media (max-width: 767.98px) {
+      .form-control, .form-select { font-size: 16px !important; }
+      body { padding-bottom: env(safe-area-inset-bottom); }
     }
     .card.border-primary { box-shadow: 0 8px 24px rgba(113, 75, 103, 0.08); }
     .row-has-actions { cursor: context-menu; }
@@ -188,6 +192,9 @@
               </button>
               <button type="button" id="pwaInstallBtn" class="dropdown-item d-none text-primary fw-medium">
                 <i class="ti ti-device-mobile-down me-2"></i>Install Mobile App
+              </button>
+              <button type="button" id="iosInstallBtn" class="dropdown-item d-none text-primary fw-medium" data-bs-toggle="modal" data-bs-target="#iosInstallModal">
+                <i class="ti ti-brand-apple me-2"></i>Install on iPhone / iPad
               </button>
               <div class="dropdown-divider"></div>
               <form method="post" action="{% url 'logout' %}">
@@ -681,6 +688,28 @@
   </div>
   {% endif %}
 
+  <div class="modal modal-blur fade d-print-none" id="iosInstallModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="ti ti-brand-apple me-2"></i>Install on iPhone / iPad</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small">
+          <p class="text-muted mb-2">Install <strong>Payroll 2.0</strong> as a full-screen app on your iPhone in 3 taps:</p>
+          <ol class="ps-3 mb-0">
+            <li class="mb-2">Open this site in <strong>Safari</strong>.</li>
+            <li class="mb-2">Tap the <strong>Share</strong> icon (<i class="ti ti-share-2"></i>) at the bottom of the screen.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
+          </ol>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal">Got it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <datalist id="districtSuggestions"></datalist>
   <datalist id="talukaSuggestions"></datalist>
   <datalist id="citySuggestions"></datalist>
@@ -1017,6 +1046,36 @@
         installBtn.classList.add('d-none');
       });
     }
+
+    // 4. iOS Safari Detection & Install Guide Button
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const iosBtn = document.getElementById('iosInstallBtn');
+    if (isIOS && !isStandalone && iosBtn) {
+      iosBtn.classList.remove('d-none');
+    }
+
+    // 5. Enforce Numeric / Decimal Mobile Keyboards on all number-only fields (iOS & Android)
+    (function enforceNumericKeyboards() {
+      const intFields = ['pincode', 'aadhaar_number', 'account_number', 'skilled_workers', 'unskilled_workers', 'cement_bags', 'completion_percent'];
+      const decFields = ['daily_wage', 'monthly_salary', 'contract_amount', 'amount', 'rate_per_unit', 'gst_percent', 'gst_amount', 'transport_charge', 'paid_amount', 'overtime_hours'];
+      document.querySelectorAll('input').forEach(inp => {
+        const name = (inp.getAttribute('name') || '').toLowerCase();
+        const type = (inp.getAttribute('type') || '').toLowerCase();
+        if (name.includes('phone') || inp.getAttribute('inputmode') === 'tel') {
+          inp.setAttribute('inputmode', 'tel');
+          return;
+        }
+        if (intFields.includes(name) || inp.getAttribute('inputmode') === 'numeric') {
+          inp.setAttribute('inputmode', 'numeric');
+          inp.setAttribute('pattern', '[0-9]*');
+          return;
+        }
+        if (type === 'number' || decFields.includes(name)) {
+          inp.setAttribute('inputmode', 'decimal');
+        }
+      });
+    })();
   </script>
 </body>
 </html>
