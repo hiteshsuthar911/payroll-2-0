@@ -11,6 +11,7 @@ class LabourForm(forms.ModelForm):
         fields = (
             'full_name',
             'trade_role',
+            'work_category',
             'daily_wage',
             'phone',
             'joining_date',

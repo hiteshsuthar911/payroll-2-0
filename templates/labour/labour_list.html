@@ -14,7 +14,7 @@
         <button type="button" class="btn btn-outline-secondary active" id="viewListBtn"><i class="ti ti-list"></i> List</button>
         <button type="button" class="btn btn-outline-secondary" id="viewKanbanBtn"><i class="ti ti-layout-grid"></i> Kanban</button>
       </div>
-      <a href="?q={{ q }}&status={{ status }}&export=csv" class="btn btn-outline-success">
+      <a href="?q={{ q }}&status={{ status }}&work_category={{ work_category }}&export=csv" class="btn btn-outline-success">
         <i class="ti ti-download me-1"></i>Export CSV
       </a>
       <a href="{% url 'labour_create' %}" class="btn btn-primary">
@@ -27,10 +27,18 @@
 <div class="card mb-3">
   <div class="card-body">
     <form method="get" class="row g-2 align-items-center">
-      <div class="col-md-5">
+      <div class="col-md-4">
         <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name, mobile, or labour type...">
       </div>
-      <div class="col-md-3">
+      <div class="col-6 col-md-3">
+        <select name="work_category" class="form-select">
+          <option value="">All Work Categories</option>
+          {% for val, label in work_categories %}
+            <option value="{{ val }}" {% if work_category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
         <select name="status" class="form-select">
           <option value="active" {% if status == 'active' %}selected{% endif %}>Active Only</option>
           <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive Only</option>
@@ -39,6 +47,7 @@
       </div>
       <div class="col-auto">
         <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <a href="{% url 'labour_list' %}" class="btn btn-outline-secondary">Reset</a>
       </div>
     </form>
   </div>
@@ -79,7 +88,10 @@
             <div>{{ l.phone }}</div>
             <div class="small text-muted">{{ l.aadhaar_number|default:"No Aadhaar" }}</div>
           </td>
-          <td><span class="badge bg-indigo-lt">{{ l.trade_role }}</span></td>
+          <td>
+            <span class="badge bg-indigo-lt">{{ l.trade_role }}</span>
+            <div class="mt-1"><span class="badge bg-teal-lt">{{ l.get_work_category_display }}</span></div>
+          </td>
           <td>₹{{ l.daily_wage }}</td>
           <td>{% if l.assigned_supervisor %}{{ l.assigned_supervisor.get_full_name|default:l.assigned_supervisor.username }}{% else %}All{% endif %}</td>
           <td>

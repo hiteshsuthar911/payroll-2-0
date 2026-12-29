@@ -11,6 +11,23 @@ class Labour(models.Model):
         (ROLE_HELPER, 'Helper'),
     ]
 
+    WORK_CATEGORY_CHOICES = [
+        ('CIVIL', 'Civil / Mason'),
+        ('PLUMBER', 'Plumber'),
+        ('WOODEN', 'Wooden / Carpenter'),
+        ('PAINTER', 'Painter'),
+        ('ELECTRICIAN', 'Electrician'),
+        ('GYPSUM', 'Gypsum / POP'),
+        ('TILING', 'Tiling / Marble'),
+        ('WATERPROOFING', 'Waterproofing'),
+        ('FABRICATION', 'Fabrication / Welding'),
+        ('ALUMINIUM', 'Aluminium / Glass'),
+        ('HVAC', 'HVAC / AC'),
+        ('INTERIOR', 'Interior Work'),
+        ('GENERAL', 'General / Helper'),
+        ('OTHER', 'Other'),
+    ]
+
     PREF_BANK = 'BANK'
     PREF_UPI = 'UPI'
     PREFERENCE_CHOICES = [
@@ -34,6 +51,13 @@ class Labour(models.Model):
         choices=LABOUR_TYPE_CHOICES,
         default=ROLE_HELPER,
         verbose_name='Labour Type',
+    )
+    work_category = models.CharField(
+        max_length=25,
+        choices=WORK_CATEGORY_CHOICES,
+        default='CIVIL',
+        db_index=True,
+        verbose_name='Work Category',
     )
     daily_wage = models.DecimalField(
         max_digits=8,

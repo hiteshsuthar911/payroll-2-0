@@ -28,8 +28,9 @@
         <div class="card-body">
           {{ form.full_name|as_crispy_field }}
           <div class="row">
-            <div class="col-md-6">{{ form.trade_role|as_crispy_field }}</div>
-            <div class="col-md-6">{{ form.daily_wage|as_crispy_field }}</div>
+            <div class="col-md-4">{{ form.trade_role|as_crispy_field }}</div>
+            <div class="col-md-4">{{ form.work_category|as_crispy_field }}</div>
+            <div class="col-md-4">{{ form.daily_wage|as_crispy_field }}</div>
           </div>
           <div class="row">
             <div class="col-md-6">{{ form.phone|as_crispy_field }}</div>

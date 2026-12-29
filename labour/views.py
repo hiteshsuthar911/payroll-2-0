@@ -19,6 +19,7 @@ from .models import Labour
 def labour_list(request):
     q = request.GET.get('q', '').strip()
     status = request.GET.get('status', 'active')
+    work_category = request.GET.get('work_category', '').strip()
     labours = Labour.objects.select_related('assigned_supervisor')
 
     if status == 'active':
@@ -26,19 +27,22 @@ def labour_list(request):
     elif status == 'inactive':
         labours = labours.filter(is_active=False)
 
+    if work_category:
+        labours = labours.filter(work_category=work_category)
+
     if q:
         labours = labours.filter(
-            Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(trade_role__icontains=q)
+            Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(trade_role__icontains=q) | Q(work_category__icontains=q)
         )
 
     if request.GET.get('export') == 'csv':
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="registered_labours.csv"'
         writer = csv.writer(resp)
-        writer.writerow(['Card No', 'Full Name', 'Type', 'Mobile', '12 Hr Wage', 'Payment Mode', 'UPI ID', 'Bank Name', 'Account No', 'IFSC', 'Status'])
+        writer.writerow(['Card No', 'Full Name', 'Type', 'Work Category', 'Mobile', '12 Hr Wage', 'Payment Mode', 'UPI ID', 'Bank Name', 'Account No', 'IFSC', 'Status'])
         for l in labours:
             writer.writerow([
-                f'PAT-{l.id:04d}', l.full_name, l.trade_role, l.phone, l.daily_wage,
+                f'PAT-{l.id:04d}', l.full_name, l.trade_role, l.get_work_category_display(), l.phone, l.daily_wage,
                 l.get_payment_preference_display(), l.upi_id, l.bank_name, l.account_number, l.ifsc_code,
                 'Active' if l.is_active else 'Inactive',
             ])
@@ -48,6 +52,8 @@ def labour_list(request):
         'labours': labours,
         'q': q,
         'status': status,
+        'work_category': work_category,
+        'work_categories': Labour.WORK_CATEGORY_CHOICES,
     })
 
 
