@@ -695,6 +695,36 @@ def audit_log_list(request):
 
 
 @login_required
+def form_suggestions_api(request):
+    """Return distinct previously entered values for form fields as dropdown suggestions."""
+    def _distinct(qs, field, limit=40):
+        vals = qs.exclude(**{field: ''}).values_list(field, flat=True).distinct()[:limit]
+        return sorted({v.strip() for v in vals if v and v.strip()})
+
+    data = {
+        'supplier_name': _distinct(Challan.objects, 'supplier_name'),
+        'supplier_phone': _distinct(Challan.objects, 'supplier_phone'),
+        'driver_name': _distinct(Challan.objects, 'driver_name'),
+        'driver_phone': _distinct(Challan.objects, 'driver_phone'),
+        'vehicle_no': _distinct(Challan.objects, 'vehicle_no'),
+        'unloaded_by': _distinct(Challan.objects, 'unloaded_by'),
+        'account_of': _distinct(Challan.objects, 'account_of'),
+        'material_item': _distinct(Challan.objects, 'material_item'),
+        'wing': sorted(set(_distinct(Challan.objects, 'wing') + _distinct(WorkProgress.objects, 'wing'))),
+        'order_ref': _distinct(Challan.objects, 'order_ref'),
+        'task_category': _distinct(WorkProgress.objects, 'task_category'),
+        'task_name': _distinct(WorkProgress.objects, 'task_name'),
+        'step_name': _distinct(WorkProgress.objects, 'step_name'),
+        'location': sorted(set(_distinct(WorkProgress.objects, 'location') + _distinct(Project.objects, 'location'))),
+        'flat_or_unit': _distinct(WorkProgress.objects, 'flat_or_unit'),
+        'bank_name': _distinct(Labour.objects, 'bank_name'),
+        'branch_name': _distinct(Labour.objects, 'branch_name'),
+        'client_name': _distinct(Project.objects, 'client_name'),
+    }
+    return JsonResponse(data)
+
+
+@login_required
 def global_search(request):
     q = request.GET.get('q', '').strip()
     labours = []

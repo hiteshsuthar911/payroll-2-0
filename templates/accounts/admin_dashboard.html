@@ -33,9 +33,9 @@
   </div>
 </div>
 
-<div class="row row-deck row-cards mb-4">
+<div class="row row-deck row-cards mb-3">
   <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'labour_list' %}" class="card card-link">
+    <a href="{% url 'labour_list' %}" class="card card-link" style="border-top: 3px solid #206bc4;">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-blue-lt text-blue me-3"><i class="ti ti-users fs-2"></i></span>
@@ -52,7 +52,7 @@
     </a>
   </div>
   <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'monthly_summary' %}" class="card card-link">
+    <a href="{% url 'monthly_summary' %}" class="card card-link" style="border-top: 3px solid #2fb344;">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-green-lt text-green me-3"><i class="ti ti-currency-rupee fs-2"></i></span>
@@ -66,7 +66,7 @@
     </a>
   </div>
   <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'expense_list' %}" class="card card-link">
+    <a href="{% url 'expense_list' %}" class="card card-link" style="border-top: 3px solid #714B67;">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-purple-lt text-purple me-3"><i class="ti ti-receipt fs-2"></i></span>
@@ -80,7 +80,7 @@
     </a>
   </div>
   <div class="col-sm-6 col-lg-3">
-    <a href="{% url 'challan_list' %}" class="card card-link">
+    <a href="{% url 'challan_list' %}" class="card card-link" style="border-top: 3px solid #f76707;">
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <span class="avatar bg-orange-lt text-orange me-3"><i class="ti ti-building-skyscraper fs-2"></i></span>
@@ -92,6 +92,20 @@
         <div class="text-muted small">Challans this month: ₹{{ monthly_challans }}</div>
       </div>
     </a>
+  </div>
+</div>
+
+<div class="card mb-4 d-print-none">
+  <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <span class="subheader mb-0"><i class="ti ti-bolt me-1 text-primary"></i>Quick Operations</span>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'challan_list' %}" class="btn btn-sm btn-outline-primary"><i class="ti ti-file-invoice me-1"></i>New Challan</a>
+      <a href="{% url 'advance_record' %}" class="btn btn-sm btn-outline-primary"><i class="ti ti-cash me-1"></i>Record Advance</a>
+      <a href="{% url 'petty_cash_list' %}" class="btn btn-sm btn-outline-primary"><i class="ti ti-wallet me-1"></i>Petty Cash</a>
+      <a href="{% url 'material_stock' %}" class="btn btn-sm btn-outline-primary"><i class="ti ti-packages me-1"></i>Material Stock</a>
+      <a href="{% url 'month_lock_list' %}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-lock me-1"></i>Month Lock</a>
+      <a href="{% url 'audit_log_list' %}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-history me-1"></i>Audit Log</a>
+    </div>
   </div>
 </div>
 

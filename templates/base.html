@@ -70,8 +70,18 @@
     .form-label, label.col-form-label { font-weight: 600; font-size: 0.8125rem; color: #374151; }
     .form-control, .form-select { border-radius: 6px; border-color: #d1d5db; padding: 0.48rem 0.75rem; }
     .form-control:focus, .form-select:focus {
-      border-color: #017E84;
-      box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.14);
+      border-color: #714B67;
+      box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.14);
+    }
+    .card.border-primary { box-shadow: 0 8px 24px rgba(113, 75, 103, 0.08); }
+    .row-has-actions { cursor: context-menu; }
+    #rowContextMenu {
+      position: fixed;
+      z-index: 1095;
+      min-width: 195px;
+      display: none;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      border-radius: 8px;
     }
     .form-text { font-size: 0.75rem; color: #6b7280; }
     [data-bs-theme="dark"] .form-label, [data-bs-theme="dark"] label.col-form-label { color: #cbd5e1; }
@@ -856,6 +866,127 @@
         else if (digits.length === 12 && digits.startsWith('91')) el.value = '+91 ' + digits.slice(2);
       }
     }, true);
+
+    // 1. Smart Form Entry Auto-Dropdowns (previously saved entries from DB)
+    (async function initSmartFormSuggestions() {
+      const postForms = document.querySelectorAll('form[method="post"], form[method="POST"]');
+      if (!postForms.length) return;
+      postForms.forEach(f => f.addEventListener('submit', () => sessionStorage.removeItem('payroll_form_suggestions')));
+      try {
+        let data = null;
+        const cached = sessionStorage.getItem('payroll_form_suggestions');
+        if (cached) data = JSON.parse(cached);
+        if (!data) {
+          const res = await fetch('/api/form-suggestions/');
+          if (!res.ok) return;
+          data = await res.json();
+          sessionStorage.setItem('payroll_form_suggestions', JSON.stringify(data));
+        }
+        Object.entries(data).forEach(([field, values]) => {
+          if (!values || !values.length) return;
+          const inp = document.querySelector(`input[name="${field}"]`);
+          if (!inp || inp.getAttribute('list')) return;
+          const dlId = `suggest_${field}`;
+          let dl = document.getElementById(dlId);
+          if (!dl) {
+            dl = document.createElement('datalist');
+            dl.id = dlId;
+            dl.innerHTML = values.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+            document.body.appendChild(dl);
+          }
+          inp.setAttribute('list', dlId);
+          inp.setAttribute('autocomplete', 'off');
+        });
+      } catch (_) {}
+    })();
+
+    // 2. Global Right-Click Row Context Menu (Edit, Print, Delete, etc.)
+    (function initRowContextMenu() {
+      const menu = document.createElement('div');
+      menu.id = 'rowContextMenu';
+      menu.className = 'dropdown-menu show p-1';
+      document.body.appendChild(menu);
+
+      function collectRowActions(tr) {
+        const actions = [];
+        tr.querySelectorAll('a.btn, button.btn').forEach(el => {
+          if (el.classList.contains('row-ctx-trigger')) return;
+          const text = el.textContent.trim();
+          if (!text) return;
+          const isDanger = el.classList.contains('btn-outline-danger') || el.classList.contains('btn-danger') || text.toLowerCase().includes('delete');
+          const isPrint = text.toLowerCase().includes('print') || text.toLowerCase().includes('receipt') || text.toLowerCase().includes('card');
+          const isEdit = text.toLowerCase().includes('edit');
+          const icon = isDanger ? 'ti-trash text-danger' : isPrint ? 'ti-printer text-primary' : isEdit ? 'ti-edit text-azure' : 'ti-bolt text-muted';
+          actions.push({ el, text, icon, isDanger });
+        });
+        return actions;
+      }
+
+      function openMenu(tr, x, y) {
+        const actions = collectRowActions(tr);
+        if (!actions.length) return false;
+        menu.innerHTML = '';
+        actions.forEach(act => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = `dropdown-item d-flex align-items-center gap-2 rounded ${act.isDanger ? 'text-danger fw-medium' : ''}`;
+          item.innerHTML = `<i class="ti ${act.icon}"></i><span>${act.text}</span>`;
+          item.addEventListener('click', () => {
+            menu.style.display = 'none';
+            if (act.el.tagName === 'A') {
+              if (act.el.target === '_blank') window.open(act.el.href, '_blank', 'noopener');
+              else window.location.href = act.el.href;
+            } else {
+              act.el.click();
+            }
+          });
+          menu.appendChild(item);
+        });
+        menu.style.display = 'block';
+        const mw = menu.offsetWidth || 195;
+        const mh = menu.offsetHeight || 140;
+        const left = Math.min(x, window.innerWidth - mw - 12);
+        const top = Math.min(y, window.innerHeight - mh - 12);
+        menu.style.left = Math.max(8, left) + 'px';
+        menu.style.top = Math.max(8, top) + 'px';
+        return true;
+      }
+
+      document.querySelectorAll('table tbody tr').forEach(tr => {
+        const btnList = tr.querySelector('td:last-child .btn-list');
+        const actions = collectRowActions(tr);
+        if (!actions.length) return;
+        tr.classList.add('row-has-actions');
+        tr.title = 'Right-click for Edit / Print / Delete';
+        if (btnList) {
+          btnList.classList.add('d-none');
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'btn btn-sm btn-ghost-secondary row-ctx-trigger';
+          trigger.title = 'Actions (or Right-Click row)';
+          trigger.innerHTML = '<i class="ti ti-dots-vertical"></i>';
+          trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const rect = trigger.getBoundingClientRect();
+            openMenu(tr, rect.left - 140, rect.bottom + 4);
+          });
+          btnList.parentNode.appendChild(trigger);
+        }
+        tr.addEventListener('contextmenu', (e) => {
+          if (openMenu(tr, e.clientX, e.clientY)) {
+            e.preventDefault();
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target)) menu.style.display = 'none';
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') menu.style.display = 'none';
+      });
+      window.addEventListener('scroll', () => { menu.style.display = 'none'; }, { passive: true });
+    })();
   </script>
 </body>
 </html>

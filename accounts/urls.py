@@ -29,4 +29,5 @@ urlpatterns = [
     path('supervisor/dashboard/', views.supervisor_dashboard, name='supervisor_dashboard'),
     path('search/', views.global_search, name='global_search'),
     path('api/india-location/', views.india_location_lookup, name='india_location_lookup'),
+    path('api/form-suggestions/', views.form_suggestions_api, name='form_suggestions_api'),
 ]
