@@ -71,7 +71,31 @@
           <div class="fw-bold small">Challans</div>
         </div></a>
       </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'petty_cash_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-orange text-white rounded-3 mb-2"><i class="ti ti-wallet fs-1"></i></span>
+          <div class="fw-bold small">Petty Cash</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'material_stock' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-teal text-white rounded-3 mb-2"><i class="ti ti-packages fs-1"></i></span>
+          <div class="fw-bold small">Material Stock</div>
+        </div></a>
+      </div>
       {% endif %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'month_lock_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-red text-white rounded-3 mb-2"><i class="ti ti-lock fs-1"></i></span>
+          <div class="fw-bold small">Month Lock</div>
+        </div></a>
+      </div>
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{% url 'audit_log_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">
+          <span class="avatar avatar-lg bg-dark text-white rounded-3 mb-2"><i class="ti ti-history fs-1"></i></span>
+          <div class="fw-bold small">Audit Log</div>
+        </div></a>
+      </div>
       {% if user.is_superadmin_role or user.can_manage_projects %}
       <div class="col-6 col-sm-4 col-md-3 col-lg-2">
         <a href="{% url 'project_list' %}" class="card card-link text-center h-100"><div class="card-body p-3">

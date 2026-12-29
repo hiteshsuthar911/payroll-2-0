@@ -29,7 +29,7 @@ from .forms import (
     SupervisorCreationForm,
     SupervisorUpdateForm,
 )
-from .models import PasswordResetRequest, User, generate_temp_password
+from .models import ActivityLog, MonthLock, PasswordResetRequest, User, generate_temp_password, log_activity
 
 
 class PortalLoginView(LoginView):
@@ -630,6 +630,68 @@ def reject_password_reset(request, pk):
         req.save()
         messages.info(request, f'Password reset request for "{req.user.username}" rejected.')
     return redirect('admin_list' if req.user.is_admin_role else 'supervisor_list')
+
+
+@admin_required
+def month_lock_list(request):
+    import calendar
+    today = timezone.localdate()
+    locks = MonthLock.objects.select_related('locked_by').all()
+    months = [(i, calendar.month_name[i]) for i in range(1, 13)]
+    years = [today.year - 1, today.year, today.year + 1]
+    return render(request, 'accounts/month_lock_list.html', {
+        'locks': locks,
+        'months': months,
+        'years': years,
+        'current_month': today.month,
+        'current_year': today.year,
+    })
+
+
+@admin_required
+def toggle_month_lock(request):
+    if request.method == 'POST':
+        try:
+            month = int(request.POST.get('month', 0))
+            year = int(request.POST.get('year', 0))
+        except (TypeError, ValueError):
+            month, year = 0, 0
+        note = request.POST.get('note', '').strip()[:200]
+        if 1 <= month <= 12 and 2020 <= year <= 2050:
+            lock_obj, created = MonthLock.objects.get_or_create(
+                month=month, year=year,
+                defaults={'is_locked': True, 'locked_by': request.user, 'note': note},
+            )
+            if not created:
+                lock_obj.is_locked = not lock_obj.is_locked
+                lock_obj.locked_by = request.user
+                if note:
+                    lock_obj.note = note
+                lock_obj.save()
+            state = 'locked' if lock_obj.is_locked else 'unlocked'
+            log_activity(request.user, 'LOCK' if lock_obj.is_locked else 'UNLOCK', 'MonthLock', f'{month:02d}/{year}', note)
+            messages.success(request, f'Month {month:02d}/{year} {state}.')
+    return redirect('month_lock_list')
+
+
+@admin_required
+def audit_log_list(request):
+    q = request.GET.get('q', '').strip()
+    module = request.GET.get('module', '').strip()
+    logs = ActivityLog.objects.select_related('user').all()
+    if module:
+        logs = logs.filter(module__iexact=module)
+    if q:
+        logs = logs.filter(
+            Q(object_repr__icontains=q) | Q(details__icontains=q) | Q(user__username__icontains=q)
+        )
+    modules = ActivityLog.objects.values_list('module', flat=True).distinct()
+    return render(request, 'accounts/audit_log_list.html', {
+        'logs': logs[:200],
+        'q': q,
+        'module': module,
+        'modules': modules,
+    })
 
 
 @login_required

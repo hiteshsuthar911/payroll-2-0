@@ -1,15 +1,19 @@
 import csv
+import re
 from decimal import Decimal
 from django.contrib import messages
-from django.db.models import Q, Sum
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from accounts.decorators import module_required
+from accounts.models import User, log_activity
 from labour.models import Labour
-from .forms import AdvanceForm, ChallanForm, ExpenseForm
-from .models import Advance, Challan, Expense
+from projects.models import Project, WorkProgress
+from .forms import AdvanceForm, ChallanForm, ExpenseForm, SupervisorPettyCashForm
+from .models import Advance, Challan, Expense, SupervisorPettyCash
 
 
 @module_required('can_manage_finance')
@@ -286,3 +290,136 @@ def advance_delete(request, pk):
         adv.delete()
         messages.success(request, 'Advance record deleted.')
     return redirect(request.META.get('HTTP_REFERER') or 'advance_record')
+
+
+@module_required('can_manage_finance')
+def petty_cash_list(request):
+    if request.method == 'POST':
+        form = SupervisorPettyCashForm(request.POST)
+        if form.is_valid():
+            pc = form.save(commit=False)
+            pc.given_by = request.user
+            pc.save()
+            log_activity(request.user, 'CREATE', 'PettyCash', f'{pc.supervisor.username} ₹{pc.amount}')
+            messages.success(request, f'Issued ₹{pc.amount} petty cash to {pc.supervisor.username}.')
+            return redirect('petty_cash_list')
+    else:
+        form = SupervisorPettyCashForm()
+
+    sup_id = request.GET.get('supervisor', '')
+    entries = SupervisorPettyCash.objects.select_related('supervisor', 'project', 'given_by')
+    if sup_id:
+        entries = entries.filter(supervisor_id=sup_id)
+
+    supervisors = User.objects.filter(role=User.ROLE_SUPERVISOR, is_active=True)
+    given_map = dict(
+        SupervisorPettyCash.objects.values_list('supervisor_id').annotate(total=Sum('amount'))
+    )
+    exp_map = dict(
+        Expense.objects.filter(added_by__role=User.ROLE_SUPERVISOR)
+        .values_list('added_by_id')
+        .annotate(total=Sum('amount'))
+    )
+    adv_map = dict(
+        Advance.objects.filter(added_by__role=User.ROLE_SUPERVISOR, paid_via='CASH')
+        .values_list('added_by_id')
+        .annotate(total=Sum('amount'))
+    )
+
+    wallet_rows = []
+    tot_given = Decimal('0.00')
+    tot_spent = Decimal('0.00')
+    tot_balance = Decimal('0.00')
+    for s in supervisors:
+        given = given_map.get(s.id) or Decimal('0.00')
+        spent = (exp_map.get(s.id) or Decimal('0.00')) + (adv_map.get(s.id) or Decimal('0.00'))
+        bal = given - spent
+        wallet_rows.append({'supervisor': s, 'given': given, 'spent': spent, 'balance': bal})
+        tot_given += given
+        tot_spent += spent
+        tot_balance += bal
+
+    return render(request, 'finance/petty_cash_list.html', {
+        'form': form,
+        'entries': entries,
+        'wallet_rows': wallet_rows,
+        'supervisors': supervisors,
+        'sup_id': sup_id,
+        'tot_given': tot_given,
+        'tot_spent': tot_spent,
+        'tot_balance': tot_balance,
+    })
+
+
+@module_required('can_manage_finance')
+def petty_cash_delete(request, pk):
+    pc = get_object_or_404(SupervisorPettyCash, pk=pk)
+    if request.method == 'POST':
+        log_activity(request.user, 'DELETE', 'PettyCash', f'{pc.supervisor.username} ₹{pc.amount}')
+        pc.delete()
+        messages.success(request, 'Petty cash entry deleted.')
+    return redirect('petty_cash_list')
+
+
+@login_required
+def material_stock(request):
+    if request.user.is_admin_role and not request.user.is_superadmin_role and not request.user.can_manage_finance:
+        messages.warning(request, 'Access denied: You do not have permission for this module.')
+        return redirect('odoo_apps')
+
+    project_id = request.GET.get('project', '')
+    projects = Project.objects.all()
+    challans = Challan.objects.select_related('project')
+    progress_qs = WorkProgress.objects.select_related('project')
+    if project_id:
+        challans = challans.filter(project_id=project_id)
+        progress_qs = progress_qs.filter(project_id=project_id)
+
+    # Project-wise Cement Stock (Bags): Inward from Challan vs Consumed in WorkProgress
+    cement_in_by_proj = {}
+    for c in challans.filter(Q(material_category='CEMENT') | Q(material_item__icontains='cement')):
+        m = re.match(r'\s*(\d+(?:\.\d+)?)', c.quantity_unit or '')
+        qty = Decimal(m.group(1)) if m else Decimal('0')
+        pid = c.project_id or 0
+        cement_in_by_proj[pid] = cement_in_by_proj.get(pid, Decimal('0')) + qty
+
+    cement_used_by_proj = dict(
+        progress_qs.values_list('project_id').annotate(total=Sum('cement_bags'))
+    )
+
+    proj_stock_rows = []
+    tot_in = Decimal('0')
+    tot_used = Decimal('0')
+    scoped_projects = projects.filter(pk=project_id) if project_id else projects
+    for p in scoped_projects:
+        inward = cement_in_by_proj.get(p.id, Decimal('0'))
+        used = Decimal(str(cement_used_by_proj.get(p.id) or 0))
+        bal = inward - used
+        proj_stock_rows.append({'project': p, 'inward': inward, 'used': used, 'balance': bal})
+        tot_in += inward
+        tot_used += used
+
+    cat_summary = (
+        challans.values('material_category')
+        .annotate(count=Count('id'), total_value=Sum('amount'))
+        .order_by('-total_value')
+    )
+    cat_labels = dict(Challan.MATERIAL_CATEGORIES)
+    cat_rows = [
+        {
+            'category': cat_labels.get(r['material_category'], r['material_category']),
+            'count': r['count'],
+            'total_value': r['total_value'] or Decimal('0.00'),
+        }
+        for r in cat_summary
+    ]
+
+    return render(request, 'finance/material_stock.html', {
+        'projects': projects,
+        'project_id': project_id,
+        'proj_stock_rows': proj_stock_rows,
+        'cat_rows': cat_rows,
+        'tot_in': tot_in,
+        'tot_used': tot_used,
+        'tot_balance': tot_in - tot_used,
+    })

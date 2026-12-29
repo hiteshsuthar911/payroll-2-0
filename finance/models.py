@@ -174,3 +174,42 @@ class Advance(models.Model):
 
     def __str__(self):
         return f'{self.labour.full_name} - ₹{self.amount} ({self.advance_date})'
+
+
+class SupervisorPettyCash(models.Model):
+    MODE_CHOICES = [
+        ('CASH', 'Cash'),
+        ('UPI', 'UPI'),
+        ('BANK', 'Bank Transfer'),
+    ]
+
+    supervisor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='petty_cash_entries',
+    )
+    project = models.ForeignKey(
+        'projects.Project',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='petty_cash_entries',
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Cash Given (₹)')
+    given_date = models.DateField(default=timezone.localdate, db_index=True)
+    payment_mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='CASH')
+    notes = models.CharField(max_length=255, blank=True, verbose_name='Purpose / Note')
+    given_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='issued_petty_cash',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-given_date', '-created_at']
+
+    def __str__(self):
+        return f'{self.supervisor.username} - ₹{self.amount} ({self.given_date})'

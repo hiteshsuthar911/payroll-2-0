@@ -240,6 +240,9 @@
                   <a class="dropdown-item {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}" href="{% url 'monthly_summary' %}">
                     Monthly Wage Summary
                   </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'month_lock_list' %}active{% endif %}" href="{% url 'month_lock_list' %}">
+                    Month Lock Control
+                  </a>
                 </div>
               </li>
               {% endif %}
@@ -258,6 +261,12 @@
                   </a>
                   <a class="dropdown-item {% if request.resolver_match.url_name in 'expense_list,expense_edit' %}active{% endif %}" href="{% url 'expense_list' %}">
                     Miscellaneous Expense
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'petty_cash_list' %}active{% endif %}" href="{% url 'petty_cash_list' %}">
+                    Supervisor Petty Cash
+                  </a>
+                  <a class="dropdown-item {% if request.resolver_match.url_name == 'material_stock' %}active{% endif %}" href="{% url 'material_stock' %}">
+                    Material Stock Register
                   </a>
                 </div>
               </li>
@@ -312,6 +321,12 @@
                 </a>
               </li>
               {% endif %}
+              <li class="nav-item {% if request.resolver_match.url_name == 'audit_log_list' %}active{% endif %}">
+                <a class="nav-link text-nowrap px-2" href="{% url 'audit_log_list' %}">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-history"></i></span>
+                  <span class="nav-link-title">Audit Log</span>
+                </a>
+              </li>
               {% else %}
               <li class="nav-item {% if request.resolver_match.url_name == 'supervisor_dashboard' %}active{% endif %}">
                 <a class="nav-link text-nowrap" href="{% url 'supervisor_dashboard' %}">
@@ -536,7 +551,33 @@
                   <div><div class="fw-bold small">Delivery / Site Challans</div><div class="text-muted" style="font-size:11px;">Materials, GST, driver &amp; print</div></div>
                 </a>
               </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'petty_cash_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-orange-lt text-orange"><i class="ti ti-wallet"></i></span>
+                  <div><div class="fw-bold small">Supervisor Petty Cash</div><div class="text-muted" style="font-size:11px;">Cash issued &amp; wallet balance</div></div>
+                </a>
+              </div>
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'material_stock' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-teal-lt text-teal"><i class="ti ti-packages"></i></span>
+                  <div><div class="fw-bold small">Material Stock Register</div><div class="text-muted" style="font-size:11px;">Cement inward vs consumed</div></div>
+                </a>
+              </div>
               {% endif %}
+              {% if user.is_superadmin_role or user.can_manage_payroll %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'month_lock_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-red-lt text-red"><i class="ti ti-lock"></i></span>
+                  <div><div class="fw-bold small">Month Lock Control</div><div class="text-muted" style="font-size:11px;">Lock/unlock closed months</div></div>
+                </a>
+              </div>
+              {% endif %}
+              <div class="col-12 col-sm-6 quick-item">
+                <a href="{% url 'audit_log_list' %}" class="card card-link card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none">
+                  <span class="avatar avatar-sm bg-dark-lt text-dark"><i class="ti ti-history"></i></span>
+                  <div><div class="fw-bold small">Activity Audit Log</div><div class="text-muted" style="font-size:11px;">Track edits &amp; locks</div></div>
+                </a>
+              </div>
             </div>
           </div>
           {% endif %}

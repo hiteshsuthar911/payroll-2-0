@@ -104,3 +104,53 @@ class PasswordResetRequest(models.Model):
 
     def __str__(self):
         return f'{self.user.username} ({self.status})'
+
+
+class MonthLock(models.Model):
+    month = models.PositiveSmallIntegerField()
+    year = models.PositiveIntegerField()
+    is_locked = models.BooleanField(default=True)
+    note = models.CharField(max_length=200, blank=True)
+    locked_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='locked_months'
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('month', 'year')
+        ordering = ['-year', '-month']
+
+    def __str__(self):
+        return f'{self.month:02d}/{self.year} ({"Locked" if self.is_locked else "Open"})'
+
+
+def is_month_locked(month: int, year: int) -> bool:
+    return MonthLock.objects.filter(month=month, year=year, is_locked=True).exists()
+
+
+class ActivityLog(models.Model):
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='activity_logs')
+    action = models.CharField(max_length=40, db_index=True)
+    module = models.CharField(max_length=60, db_index=True)
+    object_repr = models.CharField(max_length=200)
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.action} {self.module}: {self.object_repr}'
+
+
+def log_activity(user, action: str, module: str, object_repr: str, details: str = ''):
+    try:
+        ActivityLog.objects.create(
+            user=user if (user and getattr(user, 'is_authenticated', False)) else None,
+            action=action[:40],
+            module=module[:60],
+            object_repr=str(object_repr)[:200],
+            details=details[:500],
+        )
+    except Exception:
+        pass

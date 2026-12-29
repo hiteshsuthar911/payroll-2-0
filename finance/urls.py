@@ -15,4 +15,7 @@ urlpatterns = [
     path('admin-portal/advances/by-labour/', views.advance_by_labour, name='advance_by_labour'),
     path('admin-portal/advances/<int:pk>/edit/', views.advance_edit, name='advance_edit'),
     path('admin-portal/advances/<int:pk>/delete/', views.advance_delete, name='advance_delete'),
+    path('admin-portal/petty-cash/', views.petty_cash_list, name='petty_cash_list'),
+    path('admin-portal/petty-cash/<int:pk>/delete/', views.petty_cash_delete, name='petty_cash_delete'),
+    path('admin-portal/material-stock/', views.material_stock, name='material_stock'),
 ]

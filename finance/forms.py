@@ -1,7 +1,8 @@
 from django import forms
+from accounts.models import User
 from labour.models import Labour
 from projects.models import Project
-from .models import Advance, Challan, Expense
+from .models import Advance, Challan, Expense, SupervisorPettyCash
 
 
 class ExpenseForm(forms.ModelForm):
@@ -173,3 +174,21 @@ class AdvanceForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['labour'].queryset = Labour.objects.filter(is_active=True)
         self.fields['labour'].empty_label = '-- Select --'
+
+
+class SupervisorPettyCashForm(forms.ModelForm):
+    class Meta:
+        model = SupervisorPettyCash
+        fields = ('supervisor', 'project', 'amount', 'given_date', 'payment_mode', 'notes')
+        widgets = {
+            'given_date': forms.DateInput(attrs={'type': 'date'}),
+            'amount': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'e.g. 5000'}),
+            'notes': forms.TextInput(attrs={'placeholder': 'SITE PETTY CASH / TRANSPORT / TEA'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['supervisor'].queryset = User.objects.filter(role=User.ROLE_SUPERVISOR, is_active=True)
+        self.fields['project'].queryset = Project.objects.all()
+        self.fields['project'].required = False
+        self.fields['project'].empty_label = '-- General / All Sites --'

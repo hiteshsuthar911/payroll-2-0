@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from accounts.decorators import supervisor_required
+from accounts.models import is_month_locked, log_activity
 from finance.models import Advance
 from labour.models import Labour
 from projects.models import Project
@@ -34,6 +35,9 @@ def daily_attendance(request):
     labours = _supervisor_labours(request.user)
 
     if request.method == 'POST':
+        if is_month_locked(selected_date.month, selected_date.year):
+            messages.error(request, f'{selected_date.strftime("%B %Y")} is locked by Admin. Attendance cannot be edited.')
+            return redirect(f"{request.path}?date={selected_date.isoformat()}")
         valid_statuses = {
             Attendance.STATUS_PRESENT,
             Attendance.STATUS_HALF,
@@ -93,6 +97,7 @@ def daily_attendance(request):
         'selected_date': selected_date,
         'rows': rows,
         'projects': Project.objects.filter(status=Project.STATUS_ACTIVE),
+        'month_locked': is_month_locked(selected_date.month, selected_date.year),
     })
 
 
@@ -107,6 +112,10 @@ def mark_attendance(request, labour_id):
         selected_date = date.fromisoformat(date_str) if date_str else timezone.localdate()
     except ValueError:
         selected_date = timezone.localdate()
+
+    if is_month_locked(selected_date.month, selected_date.year):
+        messages.error(request, f'{selected_date.strftime("%B %Y")} is locked by Admin.')
+        return redirect(f"/supervisor/attendance/?date={selected_date.isoformat()}")
 
     status = request.POST.get('status', Attendance.STATUS_PRESENT)
     if status not in (Attendance.STATUS_PRESENT, Attendance.STATUS_HALF, Attendance.STATUS_ONE_HALF, Attendance.STATUS_ABSENT):
@@ -150,6 +159,10 @@ def delete_attendance(request, labour_id):
     except ValueError:
         selected_date = timezone.localdate()
 
+    if is_month_locked(selected_date.month, selected_date.year):
+        messages.error(request, f'{selected_date.strftime("%B %Y")} is locked by Admin.')
+        return redirect(f"/supervisor/attendance/?date={selected_date.isoformat()}")
+
     Attendance.objects.filter(labour=labour, date=selected_date).delete()
 
     if request.headers.get('HX-Request'):
@@ -173,6 +186,10 @@ def scan_attendance(request):
         selected_date = date.fromisoformat(date_str) if date_str else timezone.localdate()
     except ValueError:
         selected_date = timezone.localdate()
+
+    if is_month_locked(selected_date.month, selected_date.year):
+        messages.error(request, f'{selected_date.strftime("%B %Y")} is locked by Admin.')
+        return redirect(f"/supervisor/attendance/?date={selected_date.isoformat()}")
 
     status = request.POST.get('status', Attendance.STATUS_PRESENT)
     if status not in (Attendance.STATUS_PRESENT, Attendance.STATUS_HALF, Attendance.STATUS_ONE_HALF, Attendance.STATUS_ABSENT):
@@ -213,6 +230,10 @@ def mark_all_present(request):
             selected_date = date.fromisoformat(date_str) if date_str else timezone.localdate()
         except ValueError:
             selected_date = timezone.localdate()
+
+        if is_month_locked(selected_date.month, selected_date.year):
+            messages.error(request, f'{selected_date.strftime("%B %Y")} is locked by Admin.')
+            return redirect(f"/supervisor/attendance/?date={selected_date.isoformat()}")
 
         labours = _supervisor_labours(request.user)
         existing_ids = set(
