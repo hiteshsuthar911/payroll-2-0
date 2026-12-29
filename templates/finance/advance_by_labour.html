@@ -32,6 +32,11 @@
       </div>
       <div class="col-12 col-md-auto d-flex flex-wrap gap-2 ms-md-auto">
         <a href="{% url 'advance_by_labour' %}" class="btn btn-outline-secondary">Reset</a>
+        {% if selected_labour and selected_labour.phone %}
+        <a href="https://wa.me/{{ selected_labour.phone|cut:'+'|cut:' ' }}?text=Payroll%202.0%20Advance%20Statement%0AName%3A%20{{ selected_labour.full_name|urlencode }}%0ATotal%20Advances%3A%20Rs.{{ total_advances }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
+          <i class="ti ti-brand-whatsapp me-1"></i>Share on WhatsApp
+        </a>
+        {% endif %}
         <button type="button" onclick="window.print()" class="btn btn-outline-dark">
           <i class="ti ti-printer me-1"></i>Print Labour Advance
         </button>

@@ -176,6 +176,28 @@ def wage_report(request):
             writer.writerow([r['labour'].full_name, r['labour'].trade_role, r['effective_days'], r['overtime_hours'], r['gross_wage'], r['paid'], r['advances'], r['balance']])
         return resp
 
+    if request.GET.get('export') == 'bank_csv':
+        resp = HttpResponse(content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="bank_bulk_payout_{year}_{month:02d}.csv"'
+        writer = csv.writer(resp)
+        writer.writerow(['Beneficiary Name', 'Labour Name', 'Account Number', 'IFSC Code', 'Bank Name', 'UPI ID', 'Mode', 'Net Payable (INR)', 'Mobile No', 'Period'])
+        for r in rows:
+            if r['balance'] > 0:
+                l = r['labour']
+                writer.writerow([
+                    l.account_holder_name or l.full_name,
+                    l.full_name,
+                    l.account_number,
+                    l.ifsc_code,
+                    l.bank_name,
+                    l.upi_id,
+                    l.get_payment_preference_display(),
+                    r['balance'],
+                    l.phone,
+                    f'{month_name} {year}',
+                ])
+        return resp
+
     return render(request, 'payroll/wage_report.html', {
         'rows': rows,
         'totals': totals,
@@ -203,6 +225,28 @@ def monthly_summary(request):
         writer.writerow(['Labour', 'Type', 'Effective Days', 'OT Hours', 'Gross Wage', 'Transfers Paid', 'Advances', 'Balance Payable'])
         for r in rows:
             writer.writerow([r['labour'].full_name, r['labour'].trade_role, r['effective_days'], r['overtime_hours'], r['gross_wage'], r['paid'], r['advances'], r['balance']])
+        return resp
+
+    if request.GET.get('export') == 'bank_csv':
+        resp = HttpResponse(content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="bank_bulk_payout_{year}_{month:02d}.csv"'
+        writer = csv.writer(resp)
+        writer.writerow(['Beneficiary Name', 'Labour Name', 'Account Number', 'IFSC Code', 'Bank Name', 'UPI ID', 'Mode', 'Net Payable (INR)', 'Mobile No', 'Period'])
+        for r in rows:
+            if r['balance'] > 0:
+                l = r['labour']
+                writer.writerow([
+                    l.account_holder_name or l.full_name,
+                    l.full_name,
+                    l.account_number,
+                    l.ifsc_code,
+                    l.bank_name,
+                    l.upi_id,
+                    l.get_payment_preference_display(),
+                    r['balance'],
+                    l.phone,
+                    f'{month_name} {year}',
+                ])
         return resp
 
     monthly_expenses = Decimal('0.00')

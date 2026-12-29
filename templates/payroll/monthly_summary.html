@@ -17,6 +17,11 @@
       <a href="?month_year={{ month_str }}&export=csv" class="btn btn-outline-success">
         <i class="ti ti-download me-1"></i>Export CSV
       </a>
+      {% if user.is_admin_role %}
+      <a href="?month_year={{ month_str }}&export=bank_csv" class="btn btn-outline-primary">
+        <i class="ti ti-building-bank me-1"></i>Bank Payout CSV
+      </a>
+      {% endif %}
       <button onclick="window.print()" class="btn btn-outline-secondary">
         <i class="ti ti-printer me-1"></i>Print
       </button>
@@ -115,6 +120,7 @@
           <th class="text-end">Gross Wage</th>
           <th class="text-end">Paid</th>
           <th class="text-end">Balance</th>
+          <th class="d-print-none text-end">Share</th>
         </tr>
       </thead>
       <tbody>
@@ -126,9 +132,18 @@
           <td class="text-end">₹{{ r.gross_wage }}</td>
           <td class="text-end text-success">₹{{ r.paid }}</td>
           <td class="text-end fw-bold">₹{{ r.balance }}</td>
+          <td class="d-print-none text-end">
+            {% if r.labour.phone %}
+            <a href="https://wa.me/{{ r.labour.phone|cut:'+'|cut:' ' }}?text=Payroll%202.0%20({{ month_name|urlencode }}%20{{ year }})%20-%20{{ r.labour.full_name|urlencode }}%0ADays%3A%20{{ r.effective_days }}%20%7C%20OT%3A%20{{ r.overtime_hours }}h%0AGross%3A%20Rs.{{ r.gross_wage }}%0AAdvances%3A%20Rs.{{ r.advances }}%0APaid%3A%20Rs.{{ r.paid }}%0ABalance%20Due%3A%20Rs.{{ r.balance }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success" title="Send slip on WhatsApp">
+              <i class="ti ti-brand-whatsapp me-1"></i>WhatsApp
+            </a>
+            {% else %}
+            <span class="text-muted small">-</span>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted py-4">No records found.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">No records found.</td></tr>
         {% endfor %}
       </tbody>
       <tfoot>
@@ -139,6 +154,7 @@
           <td class="text-end">₹{{ totals.total_gross }}</td>
           <td class="text-end text-success">₹{{ totals.total_paid }}</td>
           <td class="text-end text-danger">₹{{ totals.total_balance }}</td>
+          <td class="d-print-none"></td>
         </tr>
       </tfoot>
     </table>

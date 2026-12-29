@@ -11,6 +11,11 @@
     </div>
     <div class="col-auto ms-auto d-flex gap-2">
       <a href="{% url 'transfer_history' %}" class="btn btn-outline-secondary">Back to History</a>
+      {% if transfer.labour.phone %}
+      <a href="https://wa.me/{{ transfer.labour.phone|cut:'+'|cut:' ' }}?text=Payroll%202.0%20Payment%20Receipt%20%23TXN-{{ transfer.id|stringformat:'05d' }}%0AName%3A%20{{ transfer.labour.full_name|urlencode }}%0AMonth%3A%20{{ transfer.for_month }}%2F{{ transfer.for_year }}%0AAmount%20Paid%3A%20Rs.{{ transfer.amount }}%0AMode%3A%20{{ transfer.get_payment_method_display|urlencode }}%0ARef%3A%20{{ transfer.reference_number|default:'-'|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
+        <i class="ti ti-brand-whatsapp me-1"></i>Send on WhatsApp
+      </a>
+      {% endif %}
       <button onclick="window.print()" class="btn btn-primary">
         <i class="ti ti-printer me-1"></i>Print Receipt
       </button>
